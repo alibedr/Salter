@@ -71,7 +71,7 @@ namespace SalterTests
             DispatcherUnhandledExceptionEventHandler onError = (s, e) => { errors.Add(e.Exception.ToString()); e.Handled = true; };
             Dispatcher.CurrentDispatcher.UnhandledException += onError;
 
-            var app = Application.Current as App ?? new App();
+            var app = Application.Current as Salter.App ?? new Salter.App();
             app.InitializeComponent();
             ThemeManager.Apply("dark");
 
