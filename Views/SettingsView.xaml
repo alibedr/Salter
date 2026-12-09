@@ -163,7 +163,7 @@
                             <StackPanel>
                                 <TextBlock Text="OID haritası" Style="{StaticResource SectionTitle}" />
                                 <TextBlock Style="{StaticResource MutedText}" FontSize="13" Margin="0,4,0,0" TextWrapping="Wrap" LineHeight="19"
-                                           Text="Şablonlarda {taban}, {n} (çıkış numarası) ve {n+1} kullanılabilir. Ölçek: cihaz 142 döndürüp 1,42 A kastediyorsa 0,01 yazın. Değerleri Tanılama sayfasında WALK ile kontrol edin." />
+                                           Text="Şablonlarda {taban} ve {n} (çıkış numarası) kullanılabilir. Ölçek: cihaz 142 döndürüp 1,42 A kastediyorsa 0,01 yazın. Değerleri Tanılama sayfasında WALK ile kontrol edin." />
                             </StackPanel>
                         </DockPanel>
 
@@ -194,6 +194,30 @@
                                                  AutomationProperties.Name="{Binding Label}" />
                                         <TextBox Grid.Column="2" Style="{StaticResource MonoInput}" Margin="12,0,0,0" Text="{Binding Scale, UpdateSourceTrigger=PropertyChanged}"
                                                  AutomationProperties.Name="Ölçek" />
+                                    </Grid>
+                                </DataTemplate>
+                            </ItemsControl.ItemTemplate>
+                        </ItemsControl>
+
+                        <TextBlock Text="Durum / kontrol OID'leri (çıkış başına)" FontSize="14" FontWeight="SemiBold" Margin="0,18,0,0" />
+                        <TextBlock Style="{StaticResource MutedText}" FontSize="13" Margin="0,4,0,12" TextWrapping="Wrap" LineHeight="19"
+                                   Text="Okuma ve aç / kapat bu OID'lerle yapılır. Cihaz {taban}.2.10 dalını enerji tablosuna ayırdığı için numaralandırma 10'u atlar: 9. çıkış .2.11.0, 16. çıkış .2.18.0." />
+                        <ItemsControl ItemsSource="{Binding StatusRows}" Focusable="False" IsTabStop="False">
+                            <ItemsControl.ItemsPanel>
+                                <ItemsPanelTemplate>
+                                    <UniformGrid Columns="2" />
+                                </ItemsPanelTemplate>
+                            </ItemsControl.ItemsPanel>
+                            <ItemsControl.ItemTemplate>
+                                <DataTemplate>
+                                    <Grid Margin="0,0,16,8">
+                                        <Grid.ColumnDefinitions>
+                                            <ColumnDefinition Width="80" />
+                                            <ColumnDefinition Width="*" />
+                                        </Grid.ColumnDefinitions>
+                                        <TextBlock Text="{Binding Label}" VerticalAlignment="Center" FontSize="13" />
+                                        <TextBox Grid.Column="1" Style="{StaticResource MonoInput}" Text="{Binding Template, UpdateSourceTrigger=PropertyChanged}"
+                                                 AutomationProperties.Name="{Binding Label}" />
                                     </Grid>
                                 </DataTemplate>
                             </ItemsControl.ItemTemplate>

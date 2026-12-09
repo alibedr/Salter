@@ -47,6 +47,24 @@ namespace Salter.Models
         public double Scale { get; set; }
     }
 
+    /// <summary>Bir çıkışın durum / kontrol OID'i (sabit eşleme tablosunun bir satırı).</summary>
+    public sealed class OutletOid
+    {
+        public OutletOid() { }
+
+        public OutletOid(int outlet, string template)
+        {
+            Outlet = outlet;
+            Template = template;
+        }
+
+        [XmlAttribute]
+        public int Outlet { get; set; }
+
+        [XmlAttribute]
+        public string Template { get; set; }
+    }
+
     /// <summary>
     /// Cihazın OID haritası. OID'ler kodda değil ayarlarda durur: cihazda yanlış çıkan bir OID ya da ölçek,
     /// yeniden derlemeden Ayarlar sayfasından düzeltilir.
@@ -59,18 +77,56 @@ namespace Salter.Models
         {
             Base = DefaultBase;
             Entries = new List<OidEntry>();
+            StatusTable = new List<OutletOid>();
         }
 
         public string Base { get; set; }
 
         public List<OidEntry> Entries { get; set; }
 
+        /// <summary>
+        /// Çıkış başına durum / kontrol OID'i. Tabloda satırı olan çıkış için OutletStatus şablonu yerine bu kullanılır.
+        /// Formül yerine sabit tablo: cihaz {taban}.2.10 dalını enerji tablosuna ayırdığı için numaralandırma 10'u atlar.
+        /// </summary>
+        public List<OutletOid> StatusTable { get; set; }
+
         /// <summary>ATEN PDU için başlangıç haritası (ürün sahibinin verdiği OID listesi; güç OID'indeki eksik nokta düzeltildi).</summary>
         public static OidMap CreateDefault()
         {
             var map = new OidMap();
             map.Entries.AddRange(DefaultEntries());
+            map.StatusTable.AddRange(DefaultStatusTable());
             return map;
+        }
+
+        /// <summary>
+        /// ATEN PDU çıkış durum / kontrol OID'leri. {taban}.2.10 enerji tablosu olduğu için 9. çıkıştan itibaren
+        /// numara bir kayar: 1–8 → .2.2–.2.9, 9–16 → .2.11–.2.18 (ürün sahibinin verdiği tablo).
+        /// </summary>
+        public static IEnumerable<OutletOid> DefaultStatusTable()
+        {
+            yield return new OutletOid(1, "{taban}.2.2.0");
+            yield return new OutletOid(2, "{taban}.2.3.0");
+            yield return new OutletOid(3, "{taban}.2.4.0");
+            yield return new OutletOid(4, "{taban}.2.5.0");
+            yield return new OutletOid(5, "{taban}.2.6.0");
+            yield return new OutletOid(6, "{taban}.2.7.0");
+            yield return new OutletOid(7, "{taban}.2.8.0");
+            yield return new OutletOid(8, "{taban}.2.9.0");
+            yield return new OutletOid(9, "{taban}.2.11.0");
+            yield return new OutletOid(10, "{taban}.2.12.0");
+            yield return new OutletOid(11, "{taban}.2.13.0");
+            yield return new OutletOid(12, "{taban}.2.14.0");
+            yield return new OutletOid(13, "{taban}.2.15.0");
+            yield return new OutletOid(14, "{taban}.2.16.0");
+            yield return new OutletOid(15, "{taban}.2.17.0");
+            yield return new OutletOid(16, "{taban}.2.18.0");
+        }
+
+        /// <summary>Tablodaki satır (yoksa null).</summary>
+        public OutletOid StatusRow(int outlet)
+        {
+            return StatusTable == null ? null : StatusTable.FirstOrDefault(r => r.Outlet == outlet && !string.IsNullOrWhiteSpace(r.Template));
         }
 
         public static IEnumerable<OidEntry> DefaultEntries()
@@ -109,7 +165,7 @@ namespace Salter.Models
                 case OidField.OutletPower: return "Çıkış gücü (W)";
                 case OidField.OutletPowerFactor: return "Güç faktörü";
                 case OidField.OutletEnergy: return "Çıkış enerjisi (kWh)";
-                case OidField.OutletStatus: return "Durum / kontrol";
+                case OidField.OutletStatus: return "Durum / kontrol (tabloda olmayan çıkışlar)";
                 default: return field.ToString();
             }
         }
@@ -130,6 +186,11 @@ namespace Salter.Models
         /// <summary>Alanın OID'ini çözer. Çıkış alanlarında <paramref name="outlet"/> 1'den başlar.</summary>
         public Oid Resolve(OidField field, int outlet)
         {
+            if (field == OidField.OutletStatus)
+            {
+                OutletOid row = StatusRow(outlet);
+                if (row != null) return Oid.Parse(Expand(row.Template, outlet));
+            }
             return Oid.Parse(Expand(Get(field).Template, outlet));
         }
 
@@ -160,6 +221,15 @@ namespace Salter.Models
                     problems.Add(FieldLabel(field) + ": " + error);
                 if (entry.Scale == 0 || double.IsNaN(entry.Scale)) problems.Add(FieldLabel(field) + ": ölçek 0 olamaz");
             }
+            if (StatusTable != null)
+            {
+                foreach (OutletOid row in StatusTable.Where(r => !string.IsNullOrWhiteSpace(r.Template)))
+                {
+                    Oid oid;
+                    if (!Oid.TryParse(Expand(row.Template, row.Outlet), out oid, out error))
+                        problems.Add("Çıkış " + row.Outlet + " durum OID'i: " + error);
+                }
+            }
             if (problems.Count == 0)
             {
                 // Aynı OID'i iki değer için okumak çoğunlukla yazım hatasıdır
@@ -185,6 +255,7 @@ namespace Salter.Models
             var copy = new OidMap();
             copy.Base = Base;
             copy.Entries = Entries.Select(e => new OidEntry(e.Field, e.Template, e.Scale)).ToList();
+            copy.StatusTable = (StatusTable ?? new List<OutletOid>()).Select(r => new OutletOid(r.Outlet, r.Template)).ToList();
             return copy;
         }
     }

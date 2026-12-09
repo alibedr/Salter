@@ -48,6 +48,21 @@ namespace SalterTests
             Check.Equal(0.01, loaded.Oids.ScaleOf(OidField.OutletCurrent), "ölçek");
             Check.Equal(3, loaded.RebootValue, "yeniden başlatma değeri");
             Check.Equal(Enum.GetValues(typeof(OidField)).Length, loaded.Oids.Entries.Count, "her alan bir kez");
+            Check.Equal(16, loaded.Oids.StatusTable.Count, "durum tablosu kaydedildi");
+            Check.Equal("{taban}.2.11.0", loaded.Oids.StatusRow(9).Template, "çıkış 9 durum satırı");
+        }
+
+        [Test]
+        public void Ayar_EskiDosyadaDurumTablosuTamamlanir()
+        {
+            // 1.0 öncesi denemelerde kaydedilmiş, durum tablosu olmayan harita
+            var s = new AppSettings();
+            s.Oids.StatusTable.Clear();
+            s.Oids.StatusTable.Add(new OutletOid(3, "{taban}.2.40.0")); // kullanıcının düzelttiği satır korunur
+            SettingsStore.Normalize(s);
+            Check.Equal(16, s.Oids.StatusTable.Count, "16 satır");
+            Check.Equal("{taban}.2.40.0", s.Oids.StatusRow(3).Template, "elle girilen satır korundu");
+            Check.Equal(OidMap.DefaultBase + ".2.11.0", s.Oids.Resolve(OidField.OutletStatus, 9).ToString(), "eksik satır varsayılandan");
         }
 
         [Test]

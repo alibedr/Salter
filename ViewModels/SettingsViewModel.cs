@@ -28,6 +28,22 @@ namespace Salter.ViewModels
         public string Scale { get { return _scale; } set { Set(ref _scale, value); } }
     }
 
+    /// <summary>Durum tablosunun düzenlenebilir satırı.</summary>
+    public sealed class StatusOidRowViewModel : ObservableObject
+    {
+        private string _template;
+
+        public StatusOidRowViewModel(int outlet, string template)
+        {
+            Outlet = outlet;
+            _template = template;
+        }
+
+        public int Outlet { get; private set; }
+        public string Label { get { return "Çıkış " + Outlet.ToString("00", CultureInfo.InvariantCulture); } }
+        public string Template { get { return _template; } set { Set(ref _template, value); } }
+    }
+
     public sealed class LockItemViewModel : ObservableObject
     {
         private bool _isLocked;
@@ -72,6 +88,7 @@ namespace Salter.ViewModels
             _main = main;
             Locks = new ObservableCollection<LockItemViewModel>();
             OidRows = new ObservableCollection<OidRowViewModel>();
+            StatusRows = new ObservableCollection<StatusOidRowViewModel>();
             SaveCommand = new RelayCommand(Save);
             RevertCommand = new RelayCommand(() => { Load(); _main.ShowToast("Değişiklikler geri alındı.", false); });
             DefaultOidsCommand = new RelayCommand(DefaultOids);
@@ -99,6 +116,9 @@ namespace Salter.ViewModels
 
         public string Base { get { return _base; } set { Set(ref _base, value); } }
         public ObservableCollection<OidRowViewModel> OidRows { get; private set; }
+
+        /// <summary>Çıkış başına durum / kontrol OID'leri (16 satır).</summary>
+        public ObservableCollection<StatusOidRowViewModel> StatusRows { get; private set; }
 
         public string OnValue { get { return _onValue; } set { Set(ref _onValue, value); } }
         public string OffValue { get { return _offValue; } set { Set(ref _offValue, value); } }
@@ -141,7 +161,9 @@ namespace Salter.ViewModels
             }
             Base = s.Oids.Base;
             OidRows.Clear();
-            foreach (OidField field in Enum.GetValues(typeof(OidField))) OidRows.Add(new OidRowViewModel(s.Oids.Get(field)));
+            foreach (OidField field in Enum.GetValues(typeof(OidField)))
+                if (field != OidField.OutletStatus) OidRows.Add(new OidRowViewModel(s.Oids.Get(field)));
+            LoadStatusRows(s.Oids);
             OnValue = Str(s.OnValue);
             OffValue = Str(s.OffValue);
             RebootValue = Str(s.RebootValue);
@@ -186,6 +208,15 @@ namespace Salter.ViewModels
                 double scale = ParseDouble(row.Scale, -1e9, 1e9, row.Label + " ölçeği", errors);
                 map.Entries.Add(new OidEntry(row.Field, (row.Template ?? "").Trim(), scale == 0 ? 1 : scale));
             }
+            // Durum şablonu (tabloda olmayan çıkışlar için yedek) sayfada gösterilmez, olduğu gibi korunur
+            OidEntry statusEntry = s.Oids.Get(OidField.OutletStatus);
+            map.Entries.Add(new OidEntry(OidField.OutletStatus, statusEntry.Template, statusEntry.Scale));
+            foreach (var row in StatusRows)
+            {
+                string template = (row.Template ?? "").Trim();
+                if (template.Length == 0) errors.Add(row.Label + " durum OID'i boş olamaz.");
+                map.StatusTable.Add(new OutletOid(row.Outlet, template));
+            }
             if (errors.Count == 0) errors.AddRange(map.Validate(AppSettings.OutletCount));
 
             if (errors.Count > 0)
@@ -222,11 +253,23 @@ namespace Salter.ViewModels
             Log.Info("Ayarlar kaydedildi");
         }
 
+        private void LoadStatusRows(OidMap map)
+        {
+            StatusRows.Clear();
+            for (int n = 1; n <= AppSettings.OutletCount; n++)
+            {
+                OutletOid row = map.StatusRow(n);
+                StatusRows.Add(new StatusOidRowViewModel(n, row != null ? row.Template : map.Get(OidField.OutletStatus).Template));
+            }
+        }
+
         private void DefaultOids()
         {
             Base = OidMap.DefaultBase;
             OidRows.Clear();
-            foreach (var entry in OidMap.DefaultEntries()) OidRows.Add(new OidRowViewModel(entry));
+            foreach (var entry in OidMap.DefaultEntries())
+                if (entry.Field != OidField.OutletStatus) OidRows.Add(new OidRowViewModel(entry));
+            LoadStatusRows(OidMap.CreateDefault());
             _main.ShowToast("Varsayılan OID'ler yüklendi; kalıcı olması için Kaydet'e basın.", false);
         }
 

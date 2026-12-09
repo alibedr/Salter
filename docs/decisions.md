@@ -13,6 +13,7 @@ Bir karara ters düşen bir değişiklik önermeden önce nedenini okuyun ve ney
 | D5 | Tanılama sayfası (GET / GETNEXT / WALK / SET) | `snmpwalk` çıktısı alınamıyor; cihazın yanıtları uygulama içinden görülsün | Dış araç zorunluluğu | Oturum kararı 09.12.2026 |
 | D6 | 20'lik gruplu GET, çıkış bazında hata yalıtımı | 117 OID tek pakette cihaz sınırına takılabilir; bir değer tüm panoyu boşaltmasın | Tek dev GET; OID başına istek | Mimari |
 | D7 | Ayarlar XML (`%APPDATA%\Salter\ayarlar.xml`), community DPAPI ile şifreli | Program Files yazılamaz; yazma community'si bir paroladır | `appsettings.json` exe yanında; düz metin | Mimari |
+| D9 | Çıkış durum / kontrol OID'leri sabit tablo (16 satır), formül değil | `{taban}.2.10` enerji tablosu olduğu için numaralandırma 10'u atlar (çıkış 9 → .2.11.0); istisna formülde saklanırsa gözden kaçar | `{taban}.2.{n+1}.0` formülü (9–16 için yanlış) | Ürün sahibi, 09.12.2026 |
 | D8 | Kendi test koşucusu, arayüz duman testi + ekran görüntüleri | Vision ile aynı düzen; Linux'taki geliştirici arayüzü derlemeden görebilsin | Test çatısı paketi | Oturum kararı 09.12.2026 |
 
 ## Ürün ve arayüz

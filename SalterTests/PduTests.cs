@@ -60,9 +60,26 @@ namespace SalterTests
             Check.Equal(B + ".2.1.1.5.3", map.Resolve(OidField.OutletPower, 3).ToString(), "çıkış 3 gücü (eksik nokta düzeltildi)");
             Check.Equal(B + ".2.1.1.7.12", map.Resolve(OidField.OutletPowerFactor, 12).ToString(), "çıkış 12 güç faktörü");
             Check.Equal(B + ".2.10.1.2.9", map.Resolve(OidField.OutletEnergy, 9).ToString(), "çıkış 9 enerjisi");
-            Check.Equal(B + ".2.2.0", map.Resolve(OidField.OutletStatus, 1).ToString(), "çıkış 1 durumu = n+1");
-            Check.Equal(B + ".2.17.0", map.Resolve(OidField.OutletStatus, 16).ToString(), "çıkış 16 durumu");
+            Check.Equal(B + ".2.2.0", map.Resolve(OidField.OutletStatus, 1).ToString(), "çıkış 1 durumu");
             Check.Equal(0, map.Validate(AppSettings.OutletCount).Count, "varsayılan harita geçerli");
+        }
+
+        [Test]
+        public void Harita_DurumOidleriSabitTablodan()
+        {
+            // Ürün sahibinin verdiği tablo: .2.10 enerji tablosu olduğu için 9. çıkıştan itibaren numara bir kayar
+            string[] expected =
+            {
+                ".2.2.0", ".2.3.0", ".2.4.0", ".2.5.0", ".2.6.0", ".2.7.0", ".2.8.0", ".2.9.0",
+                ".2.11.0", ".2.12.0", ".2.13.0", ".2.14.0", ".2.15.0", ".2.16.0", ".2.17.0", ".2.18.0"
+            };
+            OidMap map = OidMap.CreateDefault();
+            for (int n = 1; n <= 16; n++)
+                Check.Equal("1.3.6.1.4.1.21317.1.3.2.2.2" + expected[n - 1], map.Resolve(OidField.OutletStatus, n).ToString(), "çıkış " + n + " durumu");
+            // Hiçbir durum OID'i enerji dalının (.2.10) altında olmamalı
+            var energyBranch = Oid.Parse(B + ".2.10");
+            for (int n = 1; n <= 16; n++)
+                Check.True(!map.Resolve(OidField.OutletStatus, n).StartsWith(energyBranch), "çıkış " + n + " durumu enerji dalında değil");
         }
 
         [Test]
@@ -75,6 +92,10 @@ namespace SalterTests
             map = OidMap.CreateDefault();
             map.Entries.First(e => e.Field == OidField.OutletVoltage).Template = "{taban}.2.1.1.3.{n}"; // akım ile aynı
             Check.True(map.Validate(16).Any(p => p.Contains("Aynı OID")), "aynı OID'i iki değer okumamalı");
+
+            map = OidMap.CreateDefault();
+            map.StatusTable.First(r => r.Outlet == 9).Template = "{taban}.2.12.0"; // çıkış 10 ile aynı
+            Check.True(map.Validate(16).Any(p => p.Contains("Aynı OID")), "durum tablosunda çakışma bildirilmeli");
 
             map = OidMap.CreateDefault();
             map.Base = "abc";
@@ -243,6 +264,11 @@ namespace SalterTests
 
             await controller.SendAsync(FakeAgent.Target(SnmpVersion.V2c), 5, OutletCommand.On, null, CancellationToken.None);
             Check.Equal(2L, agent.Received.Last().VarBinds[0].Value.Integer.Value, "aç = 2");
+
+            await controller.SendAsync(FakeAgent.Target(SnmpVersion.V2c), 9, OutletCommand.Off, null, CancellationToken.None);
+            Check.Equal(B + ".2.11.0", agent.Received.Last().VarBinds[0].Oid.ToString(), "çıkış 9 → .2.11.0 (.2.10 atlanır)");
+            await controller.SendAsync(FakeAgent.Target(SnmpVersion.V2c), 16, OutletCommand.Off, null, CancellationToken.None);
+            Check.Equal(B + ".2.18.0", agent.Received.Last().VarBinds[0].Oid.ToString(), "çıkış 16 → .2.18.0");
         }
 
         [Test]

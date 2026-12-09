@@ -19,7 +19,8 @@ Eski uygulama okumaları v1, komutları v2 ile yapıyordu; Şalter ikisini de ay
 
 ## OID haritası
 
-OID'ler kodda değil ayarlardadır (`OidMap`). Şablonlarda `{taban}`, `{n}` (çıkış numarası, 1–16) ve `{n+1}` kullanılır.
+OID'ler kodda değil ayarlardadır (`OidMap`). Şablonlarda `{taban}` ve `{n}` (çıkış numarası, 1–16) kullanılır
+(`{n+1}` de desteklenir).
 Taban: `1.3.6.1.4.1.21317.1.3.2.2.2`.
 
 | Değer | Şablon | Not |
@@ -30,11 +31,27 @@ Taban: `1.3.6.1.4.1.21317.1.3.2.2.2`.
 | Çıkış akım / gerilim / güç | `{taban}.2.1.1.3.{n}` / `.4.{n}` / `.5.{n}` | Verilen listede güçte nokta eksikti (`5<n>`), düzeltildi |
 | Güç faktörü | `{taban}.2.1.1.7.{n}` | |
 | Çıkış enerjisi | `{taban}.2.10.1.2.{n}` | |
-| Durum / kontrol | `{taban}.2.{n+1}.0` | |
+| Durum / kontrol | Sabit tablo (`OidMap.StatusTable`), aşağıda | |
 
-**Cihazda doğrulanacak:** çıkış 9'un durum OID'i (`{taban}.2.10.0`) enerji tablosunun düğümüyle (`{taban}.2.10.1…`)
-aynı yerde. SNMP'de bir düğüm hem tekil değer hem tablo olamaz: ya formül ya enerji OID'i yanlış olabilir.
-Tanılama sayfasında WALK ile kontrol edilmeli.
+### Durum / kontrol OID tablosu
+
+`{taban}.2.10` dalı enerji tablosuna ayrıldığı için çıkış numaralandırması 10'u atlar; 9. çıkıştan itibaren numara bir
+kayar (`{taban}.2.(n+1+(n>=9 ? 1 : 0)).0`). İstisna formüle bırakılmaz: ürün sahibinin verdiği eşleme sabit tablo
+olarak tutulur ve Ayarlar sayfasında çıkış başına düzenlenebilir. Eski ayar dosyalarında eksik satırlar varsayılan
+tablodan tamamlanır (`SettingsStore.Normalize`).
+
+| Çıkış | OID | Çıkış | OID |
+|---|---|---|---|
+| 1 | `{taban}.2.2.0` | 9 | `{taban}.2.11.0` |
+| 2 | `{taban}.2.3.0` | 10 | `{taban}.2.12.0` |
+| 3 | `{taban}.2.4.0` | 11 | `{taban}.2.13.0` |
+| 4 | `{taban}.2.5.0` | 12 | `{taban}.2.14.0` |
+| 5 | `{taban}.2.6.0` | 13 | `{taban}.2.15.0` |
+| 6 | `{taban}.2.7.0` | 14 | `{taban}.2.16.0` |
+| 7 | `{taban}.2.8.0` | 15 | `{taban}.2.17.0` |
+| 8 | `{taban}.2.9.0` | 16 | `{taban}.2.18.0` |
+
+Tabloda satırı olmayan bir çıkış için yedek olarak `OutletStatus` şablonu kullanılır.
 
 ## Ölçek
 

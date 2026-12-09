@@ -119,6 +119,15 @@ namespace Salter.Services
             }
             s.Oids.Entries = s.Oids.Entries.OrderBy(e => e.Field).ToList();
 
+            // Durum tablosu: eski dosyalarda yok; eksik çıkışlar varsayılan tablodan tamamlanır
+            if (s.Oids.StatusTable == null) s.Oids.StatusTable = new List<OutletOid>();
+            s.Oids.StatusTable = s.Oids.StatusTable
+                .Where(r => r != null && r.Outlet >= 1 && r.Outlet <= AppSettings.OutletCount && !string.IsNullOrWhiteSpace(r.Template))
+                .GroupBy(r => r.Outlet).Select(g => g.First()).ToList();
+            foreach (var def in OidMap.DefaultStatusTable())
+                if (!s.Oids.StatusTable.Any(r => r.Outlet == def.Outlet)) s.Oids.StatusTable.Add(def);
+            s.Oids.StatusTable = s.Oids.StatusTable.OrderBy(r => r.Outlet).ToList();
+
             s.ChunkSize = Clamp(s.ChunkSize, 1, 60, 20);
             s.DetailPollMs = Clamp(s.DetailPollMs, 500, 10000, 1000);
             if (s.WarnCurrentA <= 0 || double.IsNaN(s.WarnCurrentA)) s.WarnCurrentA = 16;

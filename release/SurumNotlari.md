@@ -11,4 +11,6 @@
 - Ayarlar: birden çok cihaz, OID haritası ve ölçekler, kontrol değerleri, akım uyarı eşiği
 - Ölçümleri CSV'ye aktarma, simülatör (cihazsız deneme), dönen günlük dosyası
 
-Gerçek cihazda doğrulanacaklar: değerlerin ölçeği, çıkış 9'un durum OID'i, yeniden başlatma komut değeri.
+- Çıkış durum / kontrol OID'leri sabit tablodan (9–16. çıkışlar .2.11.0–.2.18.0); Ayarlar'dan çıkış başına düzenlenebilir
+
+Gerçek cihazda doğrulanacaklar: değerlerin ölçeği, yeniden başlatma komut değeri.
