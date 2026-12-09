@@ -4,6 +4,7 @@ using System.ComponentModel;
 using System.Runtime.CompilerServices;
 using System.Threading.Tasks;
 using System.Windows.Input;
+using System.Windows.Threading;
 using Salter.Services;
 
 namespace Salter.ViewModels
@@ -38,6 +39,7 @@ namespace Salter.ViewModels
     {
         private readonly Action<object> _execute;
         private readonly Func<object, bool> _canExecute;
+        private readonly Dispatcher _dispatcher = Dispatcher.CurrentDispatcher;
 
         public RelayCommand(Action execute, Func<bool> canExecute = null)
             : this(p => execute(), canExecute == null ? (Func<object, bool>)null : p => canExecute())
@@ -63,8 +65,14 @@ namespace Salter.ViewModels
             if (CanExecute(parameter)) _execute(parameter);
         }
 
+        /// <summary>Düğmeler yalnız arayüz iş parçacığında güncellenebilir: başka iş parçacığından çağrılırsa aktarılır.</summary>
         public void RaiseCanExecuteChanged()
         {
+            if (!_dispatcher.CheckAccess())
+            {
+                _dispatcher.BeginInvoke(new Action(RaiseCanExecuteChanged));
+                return;
+            }
             var handler = CanExecuteChanged;
             if (handler != null) handler(this, EventArgs.Empty);
         }
@@ -78,6 +86,7 @@ namespace Salter.ViewModels
     {
         private readonly Func<Task> _execute;
         private readonly Func<bool> _canExecute;
+        private readonly Dispatcher _dispatcher = Dispatcher.CurrentDispatcher;
         private bool _running;
 
         public AsyncCommand(Func<Task> execute, Func<bool> canExecute = null)
@@ -123,6 +132,11 @@ namespace Salter.ViewModels
 
         public void RaiseCanExecuteChanged()
         {
+            if (!_dispatcher.CheckAccess())
+            {
+                _dispatcher.BeginInvoke(new Action(RaiseCanExecuteChanged));
+                return;
+            }
             var handler = CanExecuteChanged;
             if (handler != null) handler(this, EventArgs.Empty);
         }

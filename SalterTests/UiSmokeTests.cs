@@ -71,6 +71,8 @@ namespace SalterTests
             DispatcherUnhandledExceptionEventHandler onError = (s, e) => { errors.Add(e.Exception.ToString()); e.Handled = true; };
             Dispatcher.CurrentDispatcher.UnhandledException += onError;
 
+            // Gerçek uygulamadaki gibi: await sonrası devam arayüz iş parçacığında olsun
+            System.Threading.SynchronizationContext.SetSynchronizationContext(new DispatcherSynchronizationContext(Dispatcher.CurrentDispatcher));
             var app = Application.Current as Salter.App ?? new Salter.App();
             app.InitializeComponent();
             ThemeManager.Apply("dark");
