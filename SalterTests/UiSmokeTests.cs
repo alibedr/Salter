@@ -94,6 +94,9 @@ namespace SalterTests
                 Check.Equal("Core-Switch-01", vm.Outlets[0].Name, "çıkış 1 adı okundu");
                 Check.Equal("PDU-SIMULATOR", vm.PduName, "PDU adı");
                 Check.True(vm.Outlets[0].IsLocked, "simülatörde çıkış 1 kilitli");
+                Check.Equal("{taban}.2.2.0", vm.Outlets[0].StatusOidShort, "kartta çıkış 1 OID'i");
+                Check.Equal("{taban}.2.11.0", vm.Outlets[8].StatusOidShort, "kartta çıkış 9 OID'i (.2.10 atlanır)");
+                Check.Equal(OidMap.DefaultBase + ".2.18.0", vm.Outlets[15].StatusOid, "çıkış 16 tam OID");
                 Shot(window, "01_pano_koyu");
 
                 vm.Outlets[4].DetailCommand.Execute(null);

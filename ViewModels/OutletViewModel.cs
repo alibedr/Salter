@@ -43,6 +43,7 @@ namespace Salter.ViewModels
         private bool _isConnected;
         private bool _rebootSupported;
         private string _statusOid = "";
+        private string _statusOidShort = "";
         private string _powerOid = "";
 
         public OutletViewModel(int number, Func<OutletViewModel, OutletCommand, Task> send, Action<OutletViewModel> openDetail,
@@ -150,7 +151,11 @@ namespace Salter.ViewModels
             }
         }
 
+        /// <summary>Durum / kontrol OID'i (tam hali, detay panelinde ve ipucunda).</summary>
         public string StatusOid { get { return _statusOid; } set { Set(ref _statusOid, value); } }
+
+        /// <summary>Durum / kontrol OID'inin kısa hali ({taban}.2.11.0): kartta çıkış numarasının yanında.</summary>
+        public string StatusOidShort { get { return _statusOidShort; } set { Set(ref _statusOidShort, value); } }
         public string PowerOid { get { return _powerOid; } set { Set(ref _powerOid, value); } }
 
         public RelayCommand PowerCommand { get; private set; }

@@ -27,7 +27,8 @@ Tasarım önce bir tasarım tuvalinde (pano, detay paneli, açık tema, tanılam
 ## Ekranlar
 
 - **Pano:** özet kartları (cihaz, toplam akım + yük çubuğu, gerilim, toplam güç + grafik, enerji), çıkış filtresi
-  (Tümü / Açık / Kapalı / Uyarı), CSV'ye aktarma, 16 çıkış kartı.
+  (Tümü / Açık / Kapalı / Uyarı), CSV'ye aktarma, 16 çıkış kartı. Kartta numaranın yanında çıkış adı ve altında
+  durum / kontrol OID'i kısa biçimde (`{taban}.2.11.0`) görünür; üzerine gelince tam OID.
 - **Detay paneli:** sağdan açılır; canlı değerler (1 s), güç grafiği, Aç / Kapat / Yeniden başlat, teknik bilgi.
   Esc ya da karartılmış alana tıklama kapatır.
 - **Onay penceresi:** kapatma, yeniden başlatma, tanılamadan SET ve cihaz silme için. Odak güvenli seçenekte (Vazgeç).

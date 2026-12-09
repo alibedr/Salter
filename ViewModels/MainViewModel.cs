@@ -471,8 +471,7 @@ namespace Salter.ViewModels
 
         private void OpenDetail(OutletViewModel outlet)
         {
-            outlet.StatusOid = SafeResolve(OidField.OutletStatus, outlet.Number);
-            outlet.PowerOid = SafeResolve(OidField.OutletPower, outlet.Number);
+            RefreshOids(outlet);
             SelectedOutlet = outlet;
             IsDetailOpen = true;
             if (_poller != null) _poller.FocusOutlet = outlet.Number;
@@ -796,7 +795,27 @@ namespace Salter.ViewModels
         private void ApplyDeviceToOutlets()
         {
             var locked = _selectedDevice == null ? new List<int>() : _selectedDevice.Settings.LockedOutlets;
-            foreach (var o in Outlets) o.IsLocked = locked.Contains(o.Number);
+            foreach (var o in Outlets)
+            {
+                o.IsLocked = locked.Contains(o.Number);
+                RefreshOids(o);
+            }
+        }
+
+        /// <summary>Kartta ve detay panelinde gösterilen OID'ler (ayarlardaki haritaya göre).</summary>
+        private void RefreshOids(OutletViewModel outlet)
+        {
+            try
+            {
+                Oid status = _settings.Oids.Resolve(OidField.OutletStatus, outlet.Number);
+                outlet.StatusOid = status.ToString();
+                outlet.StatusOidShort = _settings.Oids.ShortForm(status);
+            }
+            catch (FormatException)
+            {
+                outlet.StatusOid = outlet.StatusOidShort = "geçersiz şablon";
+            }
+            outlet.PowerOid = SafeResolve(OidField.OutletPower, outlet.Number);
         }
 
         // ---------------------------------------------------------------- komutlar

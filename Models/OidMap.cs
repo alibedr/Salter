@@ -205,6 +205,14 @@ namespace Salter.Models
                 .Replace("{n}", outlet.ToString(CultureInfo.InvariantCulture));
         }
 
+        /// <summary>OID tabanın altındaysa kısaltır: 1.3.6.1.4.1.21317.1.3.2.2.2.2.11.0 → {taban}.2.11.0</summary>
+        public string ShortForm(Oid oid)
+        {
+            string text = oid.ToString();
+            string baseText = (Base ?? DefaultBase).Trim().TrimEnd('.');
+            return text.StartsWith(baseText + ".", StringComparison.Ordinal) ? "{taban}" + text.Substring(baseText.Length) : text;
+        }
+
         /// <summary>Haritayı denetler; her sorun için Türkçe bir satır döndürür (boşsa geçerli).</summary>
         public IList<string> Validate(int outletCount)
         {

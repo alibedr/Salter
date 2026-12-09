@@ -111,6 +111,15 @@ namespace SalterTests
             Check.Equal(2, errors.Count, "iki hata");
         }
 
+        [Test]
+        public void Harita_KisaOidBicimi()
+        {
+            OidMap map = OidMap.CreateDefault();
+            Check.Equal("{taban}.2.11.0", map.ShortForm(map.Resolve(OidField.OutletStatus, 9)), "tabana göre kısa");
+            Check.Equal("1.3.6.1.2.1.1.1.0", map.ShortForm(Oid.Parse("1.3.6.1.2.1.1.1.0")), "taban dışı tam kalır");
+            Check.Equal(OidMap.DefaultBase + "0.1", map.ShortForm(Oid.Parse(OidMap.DefaultBase + "0.1")), "benzer önek kısaltılmaz");
+        }
+
         // ------------------------------------------------------------------ IP
 
         [Test]
