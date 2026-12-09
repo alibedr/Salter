@@ -1,0 +1,14 @@
+# Şalter 1.0
+
+İlk sürüm.
+
+- ATEN PDU'ya SNMP (v2c, istenirse v1) ile bağlanma; IP doğrulama, otomatik yeniden bağlanma
+- Pano: PDU toplam akım / gerilim / güç / enerji, 16 çıkış kartı, 2 saniyede bir yenileme, durum filtresi
+- Çıkış aç / kapat (kapatmada onay), kilitli çıkışlar
+- Sağdan açılan detay paneli: saniyede bir yenilenen değerler, güç grafiği, çıkış OID'leri
+- Koyu / açık tema, cihazın web arayüzünü açma
+- Tanılama sayfası: GET / GETNEXT / WALK / SET ile cihazın ham yanıtları
+- Ayarlar: birden çok cihaz, OID haritası ve ölçekler, kontrol değerleri, akım uyarı eşiği
+- Ölçümleri CSV'ye aktarma, simülatör (cihazsız deneme), dönen günlük dosyası
+
+Gerçek cihazda doğrulanacaklar: değerlerin ölçeği, çıkış 9'un durum OID'i, yeniden başlatma komut değeri.
