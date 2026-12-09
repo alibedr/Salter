@@ -1,0 +1,309 @@
+<Window x:Class="Salter.Views.MainWindow"
+        xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+        xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+        xmlns:v="clr-namespace:Salter.Views"
+        Title="Şalter · ATEN PDU" Icon="/Salter;component/Salter.ico"
+        Width="1440" Height="940" MinWidth="1024" MinHeight="660" WindowStartupLocation="CenterScreen"
+        Background="{DynamicResource BgBrush}" Foreground="{DynamicResource TextBrush}"
+        FontFamily="{StaticResource UiFont}" FontSize="14" UseLayoutRounding="True" SnapsToDevicePixels="True">
+    <Window.InputBindings>
+        <KeyBinding Key="Escape" Command="{Binding CloseOverlayCommand}" />
+    </Window.InputBindings>
+
+    <Grid>
+        <Grid.RowDefinitions>
+            <RowDefinition Height="Auto" />
+            <RowDefinition Height="*" />
+            <RowDefinition Height="Auto" />
+        </Grid.RowDefinitions>
+
+        <!-- ================================================================ Üst çubuk -->
+        <Border Grid.Row="0" Background="{DynamicResource PanelBrush}" BorderBrush="{DynamicResource LineBrush}" BorderThickness="0,0,0,1" Padding="24,12">
+            <Grid>
+                <Grid.ColumnDefinitions>
+                    <ColumnDefinition Width="Auto" />
+                    <ColumnDefinition Width="*" />
+                </Grid.ColumnDefinitions>
+
+                <StackPanel Orientation="Horizontal" VerticalAlignment="Center">
+                    <Border Width="36" Height="36" CornerRadius="10" Background="{DynamicResource AccentBrush}" TextElement.Foreground="{DynamicResource AccentInkBrush}">
+                        <v:Icon Data="{StaticResource IcZap}" Size="20" HorizontalAlignment="Center" VerticalAlignment="Center" />
+                    </Border>
+                    <StackPanel Margin="12,0,20,0" VerticalAlignment="Center">
+                        <TextBlock Text="Şalter" FontSize="16" FontWeight="Bold" />
+                        <TextBlock Text="ATEN PDU Yönetimi" Style="{StaticResource MutedText}" />
+                    </StackPanel>
+                    <Border Style="{StaticResource SegmentGroup}" VerticalAlignment="Center">
+                        <StackPanel Orientation="Horizontal">
+                            <RadioButton Content="Pano" GroupName="Nav" Style="{StaticResource SegmentRadio}" IsChecked="{Binding IsDashboard, Mode=TwoWay}" />
+                            <RadioButton Content="Tanılama" GroupName="Nav" Style="{StaticResource SegmentRadio}" IsChecked="{Binding IsDiagnostics, Mode=TwoWay}" />
+                            <RadioButton Content="Ayarlar" GroupName="Nav" Style="{StaticResource SegmentRadio}" IsChecked="{Binding IsSettings, Mode=TwoWay}" />
+                        </StackPanel>
+                    </Border>
+                </StackPanel>
+
+                <WrapPanel Grid.Column="1" HorizontalAlignment="Right" VerticalAlignment="Center" Margin="16,0,0,0">
+                    <ComboBox Style="{StaticResource Combo}" Width="200" Margin="0,4,12,4" ItemsSource="{Binding Devices}"
+                              SelectedItem="{Binding SelectedDevice, Mode=TwoWay}" DisplayMemberPath="Name"
+                              AutomationProperties.Name="Cihaz seç" ToolTip="Cihaz seç (yeni cihaz: Ayarlar)" />
+                    <StackPanel Orientation="Horizontal" Margin="0,4,12,4">
+                        <TextBlock Text="IP" Style="{StaticResource FieldLabel}" Margin="0,0,8,0" VerticalAlignment="Center" />
+                        <TextBox Style="{StaticResource IpInput}" Width="150" Text="{Binding IpText, UpdateSourceTrigger=PropertyChanged}"
+                                 IsEnabled="{Binding IsIpEditable}" ToolTip="{Binding IpError}" AutomationProperties.Name="PDU IP adresi">
+                            <TextBox.InputBindings>
+                                <KeyBinding Key="Enter" Command="{Binding ConnectFromIpCommand}" />
+                            </TextBox.InputBindings>
+                        </TextBox>
+                        <Button Style="{StaticResource ConnectButton}" Margin="8,0,0,0" MinWidth="120" Content="{Binding ConnectButtonText}"
+                                Command="{Binding ConnectCommand}" />
+                    </StackPanel>
+                    <Border Style="{StaticResource Chip}" Tag="{Binding ConnectionTone}" Height="32" CornerRadius="16" Padding="12,0" Margin="0,4,12,4"
+                            ToolTip="{Binding ConnectionToolTip}">
+                        <StackPanel Orientation="Horizontal">
+                            <Ellipse Style="{StaticResource ChipDot}" Width="8" Height="8" Margin="0,0,8,0" />
+                            <TextBlock Text="{Binding ConnectionText}" FontSize="13" VerticalAlignment="Center" />
+                        </StackPanel>
+                    </Border>
+                    <StackPanel Orientation="Horizontal" Margin="0,4,0,4">
+                        <Button Style="{StaticResource IconButton}" Command="{Binding OpenWebCommand}" ToolTip="Cihazın web arayüzünü tarayıcıda aç"
+                                AutomationProperties.Name="Web arayüzünü aç">
+                            <v:Icon Data="{StaticResource IcGlobe}" Size="18" />
+                        </Button>
+                        <Button Style="{StaticResource IconButton}" Margin="6,0,0,0" Command="{Binding ToggleThemeCommand}" ToolTip="{Binding ThemeToolTip}"
+                                AutomationProperties.Name="{Binding ThemeToolTip}">
+                            <Grid>
+                                <v:Icon Data="{StaticResource IcSun}" Size="18" Visibility="{Binding IsDarkTheme, Converter={StaticResource BoolToVis}}" />
+                                <v:Icon Data="{StaticResource IcMoon}" Size="18" Visibility="{Binding IsDarkTheme, Converter={StaticResource InverseBoolToVis}}" />
+                            </Grid>
+                        </Button>
+                    </StackPanel>
+                </WrapPanel>
+            </Grid>
+        </Border>
+
+        <!-- ================================================================ Sayfalar -->
+        <Grid Grid.Row="1">
+            <v:DashboardView Visibility="{Binding IsDashboard, Converter={StaticResource BoolToVis}}" />
+            <Grid Visibility="{Binding IsDiagnostics, Converter={StaticResource BoolToVis}}">
+                <v:DiagnosticsView DataContext="{Binding Diagnostics}" />
+            </Grid>
+            <Grid Visibility="{Binding IsSettings, Converter={StaticResource BoolToVis}}">
+                <v:SettingsView DataContext="{Binding SettingsPage}" />
+            </Grid>
+        </Grid>
+
+        <!-- ================================================================ Alt çubuk -->
+        <Border Grid.Row="2" Background="{DynamicResource PanelBrush}" BorderBrush="{DynamicResource LineBrush}" BorderThickness="0,1,0,0" Padding="24,8">
+            <DockPanel>
+                <TextBlock DockPanel.Dock="Right" Style="{StaticResource MutedText}" Text="{Binding VersionText}" Margin="20,0,0,0" />
+                <WrapPanel>
+                    <TextBlock Style="{StaticResource MutedText}" Text="{Binding FooterProtocolText}" Margin="0,0,20,0" />
+                    <TextBlock Style="{StaticResource MutedText}" Text="{Binding FooterTimeoutText}" Margin="0,0,20,0" />
+                    <TextBlock Style="{StaticResource MutedText}" Text="{Binding LatencyText}" Margin="0,0,20,0" />
+                    <TextBlock Text="{Binding MissingText}" FontSize="12" Foreground="{DynamicResource WarnBrush}"
+                               Visibility="{Binding HasMissing, Converter={StaticResource BoolToVis}}" />
+                </WrapPanel>
+            </DockPanel>
+        </Border>
+
+        <!-- ================================================================ Çıkış detay paneli (sağdan) -->
+        <Grid Grid.RowSpan="3" Visibility="{Binding IsDetailOpen, Converter={StaticResource BoolToVis}}">
+            <Border Background="{DynamicResource ScrimBrush}" MouseLeftButtonDown="OnScrimClick" />
+            <Border HorizontalAlignment="Right" Width="440" Background="{DynamicResource PanelBrush}" BorderBrush="{DynamicResource LineBrush}"
+                    BorderThickness="1,0,0,0" DataContext="{Binding SelectedOutlet}" Effect="{DynamicResource PopupShadow}">
+                <Border.RenderTransform>
+                    <TranslateTransform X="0" />
+                </Border.RenderTransform>
+                <Border.Style>
+                    <Style TargetType="Border">
+                        <Style.Triggers>
+                            <Trigger Property="IsVisible" Value="True">
+                                <Trigger.EnterActions>
+                                    <BeginStoryboard>
+                                        <Storyboard>
+                                            <DoubleAnimation Storyboard.TargetProperty="(UIElement.RenderTransform).(TranslateTransform.X)" From="48" To="0" Duration="0:0:0.18">
+                                                <DoubleAnimation.EasingFunction>
+                                                    <CubicEase EasingMode="EaseOut" />
+                                                </DoubleAnimation.EasingFunction>
+                                            </DoubleAnimation>
+                                            <DoubleAnimation Storyboard.TargetProperty="Opacity" From="0" To="1" Duration="0:0:0.18" />
+                                        </Storyboard>
+                                    </BeginStoryboard>
+                                </Trigger.EnterActions>
+                            </Trigger>
+                        </Style.Triggers>
+                    </Style>
+                </Border.Style>
+                <DockPanel>
+                    <Border DockPanel.Dock="Top" BorderBrush="{DynamicResource LineBrush}" BorderThickness="0,0,0,1" Padding="24,18,20,18">
+                        <DockPanel>
+                            <Border Style="{StaticResource Badge}" Height="28" MinWidth="34" CornerRadius="7">
+                                <TextBlock Text="{Binding NumberText}" HorizontalAlignment="Center" VerticalAlignment="Center" FontSize="13" />
+                            </Border>
+                            <Button DockPanel.Dock="Right" Style="{StaticResource IconButton}" Width="36" Height="36" Margin="12,0,0,0"
+                                    Command="{Binding DataContext.CloseDetailCommand, RelativeSource={RelativeSource AncestorType=Window}}"
+                                    ToolTip="Kapat (Esc)" AutomationProperties.Name="Paneli kapat">
+                                <v:Icon Data="{StaticResource IcClose}" Size="16" />
+                            </Button>
+                            <Border DockPanel.Dock="Right" Style="{StaticResource Chip}" Tag="{Binding Tone}" Height="26" CornerRadius="13" Margin="12,0,0,0">
+                                <StackPanel Orientation="Horizontal">
+                                    <Ellipse Style="{StaticResource ChipDot}" />
+                                    <TextBlock Text="{Binding StatusText}" VerticalAlignment="Center" />
+                                </StackPanel>
+                            </Border>
+                            <StackPanel Margin="12,0,0,0" VerticalAlignment="Center">
+                                <TextBlock Text="{Binding Name}" FontSize="18" FontWeight="SemiBold" TextTrimming="CharacterEllipsis" />
+                                <TextBlock Style="{StaticResource MutedText}">
+                                    <Run Text="Çıkış" /> <Run Text="{Binding Number, Mode=OneWay}" /> <Run Text="· canlı" />
+                                </TextBlock>
+                            </StackPanel>
+                        </DockPanel>
+                    </Border>
+
+                    <ScrollViewer VerticalScrollBarVisibility="Auto" HorizontalScrollBarVisibility="Disabled" Focusable="False">
+                        <StackPanel Margin="24">
+                            <ContentControl Style="{StaticResource Card}" Padding="16">
+                                <StackPanel>
+                                    <DockPanel>
+                                        <TextBlock Text="Güç · son 60 sn" Style="{StaticResource MutedText}" FontSize="13" VerticalAlignment="Bottom" Margin="0,0,0,6" />
+                                        <StackPanel Orientation="Horizontal" HorizontalAlignment="Right">
+                                            <TextBlock Text="{Binding PowerText}" FontSize="30" FontWeight="SemiBold" />
+                                            <TextBlock Text="W" Style="{StaticResource Unit}" />
+                                        </StackPanel>
+                                    </DockPanel>
+                                    <v:Sparkline Height="96" Margin="0,10,0,0" Values="{Binding History}" Stroke="{DynamicResource AccentBrush}"
+                                                 Fill="{DynamicResource AccentBgBrush}" StrokeThickness="2" />
+                                </StackPanel>
+                            </ContentControl>
+
+                            <UniformGrid Columns="2" Margin="-6,6,-6,0">
+                                <ContentControl Style="{StaticResource Card}" Padding="16,14" Margin="6">
+                                    <StackPanel>
+                                        <TextBlock Text="Akım" Style="{StaticResource MutedText}" />
+                                        <TextBlock FontSize="20" FontWeight="SemiBold" Margin="0,4,0,0"><Run Text="{Binding CurrentText, Mode=OneWay}" /> <Run Text="A" FontSize="13" Foreground="{DynamicResource MutedBrush}" /></TextBlock>
+                                    </StackPanel>
+                                </ContentControl>
+                                <ContentControl Style="{StaticResource Card}" Padding="16,14" Margin="6">
+                                    <StackPanel>
+                                        <TextBlock Text="Gerilim" Style="{StaticResource MutedText}" />
+                                        <TextBlock FontSize="20" FontWeight="SemiBold" Margin="0,4,0,0"><Run Text="{Binding VoltageText, Mode=OneWay}" /> <Run Text="V" FontSize="13" Foreground="{DynamicResource MutedBrush}" /></TextBlock>
+                                    </StackPanel>
+                                </ContentControl>
+                                <ContentControl Style="{StaticResource Card}" Padding="16,14" Margin="6">
+                                    <StackPanel>
+                                        <TextBlock Text="Güç faktörü" Style="{StaticResource MutedText}" />
+                                        <TextBlock FontSize="20" FontWeight="SemiBold" Margin="0,4,0,0" Text="{Binding PowerFactorText}" />
+                                    </StackPanel>
+                                </ContentControl>
+                                <ContentControl Style="{StaticResource Card}" Padding="16,14" Margin="6">
+                                    <StackPanel>
+                                        <TextBlock Text="Enerji" Style="{StaticResource MutedText}" />
+                                        <TextBlock FontSize="20" FontWeight="SemiBold" Margin="0,4,0,0"><Run Text="{Binding EnergyText, Mode=OneWay}" /> <Run Text="kWh" FontSize="13" Foreground="{DynamicResource MutedBrush}" /></TextBlock>
+                                    </StackPanel>
+                                </ContentControl>
+                            </UniformGrid>
+
+                            <TextBlock Text="Kontrol" FontSize="13" FontWeight="SemiBold" Margin="0,18,0,10" />
+                            <UniformGrid Columns="3" Margin="-4,0">
+                                <Button Style="{StaticResource PrimaryButton}" Height="42" Margin="4,0" Command="{Binding TurnOnCommand}" AutomationProperties.Name="Çıkışı aç">
+                                    <StackPanel Orientation="Horizontal">
+                                        <v:Icon Data="{StaticResource IcPower}" Size="16" Margin="0,0,8,0" />
+                                        <TextBlock Text="Aç" VerticalAlignment="Center" />
+                                    </StackPanel>
+                                </Button>
+                                <Button Style="{StaticResource DangerButton}" Height="42" Margin="4,0" Command="{Binding TurnOffCommand}" AutomationProperties.Name="Çıkışı kapat">
+                                    <StackPanel Orientation="Horizontal">
+                                        <v:Icon Data="{StaticResource IcPower}" Size="16" Margin="0,0,8,0" />
+                                        <TextBlock Text="Kapat" VerticalAlignment="Center" />
+                                    </StackPanel>
+                                </Button>
+                                <Button Style="{StaticResource SecondaryButton}" Height="42" Margin="4,0" Command="{Binding RebootCommand}"
+                                        ToolTip="Yeniden başlatma değeri Ayarlar sayfasında girilince etkinleşir" ToolTipService.ShowOnDisabled="True"
+                                        AutomationProperties.Name="Çıkışı yeniden başlat">
+                                    <StackPanel Orientation="Horizontal">
+                                        <v:Icon Data="{StaticResource IcReboot}" Size="16" Margin="0,0,8,0" />
+                                        <TextBlock Text="Yeniden başlat" VerticalAlignment="Center" />
+                                    </StackPanel>
+                                </Button>
+                            </UniformGrid>
+                            <TextBlock Text="{Binding DetailHint}" Style="{StaticResource MutedText}" TextWrapping="Wrap" LineHeight="18" Margin="0,10,0,0" />
+
+                            <TextBlock Text="Teknik bilgi" FontSize="13" FontWeight="SemiBold" Margin="0,20,0,10" />
+                            <Border BorderBrush="{DynamicResource LineBrush}" BorderThickness="1" CornerRadius="12">
+                                <StackPanel>
+                                    <DockPanel Margin="14,10">
+                                        <TextBlock Text="Durum / kontrol OID" Style="{StaticResource MutedText}" />
+                                        <TextBox Text="{Binding StatusOid, Mode=OneWay}" IsReadOnly="True" BorderThickness="0" Background="Transparent"
+                                                 Foreground="{DynamicResource TextBrush}" FontFamily="{StaticResource MonoFont}" FontSize="12" HorizontalAlignment="Right" />
+                                    </DockPanel>
+                                    <Border Height="1" Background="{DynamicResource LineBrush}" />
+                                    <DockPanel Margin="14,10">
+                                        <TextBlock Text="Güç OID" Style="{StaticResource MutedText}" />
+                                        <TextBox Text="{Binding PowerOid, Mode=OneWay}" IsReadOnly="True" BorderThickness="0" Background="Transparent"
+                                                 Foreground="{DynamicResource TextBrush}" FontFamily="{StaticResource MonoFont}" FontSize="12" HorizontalAlignment="Right" />
+                                    </DockPanel>
+                                    <Border Height="1" Background="{DynamicResource LineBrush}" />
+                                    <DockPanel Margin="14,10">
+                                        <TextBlock Text="Ham durum kodu" Style="{StaticResource MutedText}" />
+                                        <TextBlock Text="{Binding StatusCodeText}" FontSize="12" HorizontalAlignment="Right" />
+                                    </DockPanel>
+                                    <Border Height="1" Background="{DynamicResource LineBrush}" />
+                                    <DockPanel Margin="14,10">
+                                        <TextBlock Text="Kilit" Style="{StaticResource MutedText}" />
+                                        <TextBlock Text="{Binding LockText}" FontSize="12" HorizontalAlignment="Right" />
+                                    </DockPanel>
+                                </StackPanel>
+                            </Border>
+                        </StackPanel>
+                    </ScrollViewer>
+                </DockPanel>
+            </Border>
+        </Grid>
+
+        <!-- ================================================================ Onay penceresi -->
+        <Grid Grid.RowSpan="3" Background="{DynamicResource ScrimBrush}" Visibility="{Binding IsConfirmOpen, Converter={StaticResource BoolToVis}}">
+            <Border Width="440" HorizontalAlignment="Center" VerticalAlignment="Center" Background="{DynamicResource PanelBrush}"
+                    BorderBrush="{DynamicResource LineBrush}" BorderThickness="1" CornerRadius="16" Padding="24" Effect="{DynamicResource PopupShadow}"
+                    KeyboardNavigation.TabNavigation="Cycle">
+                <StackPanel>
+                    <Border Width="44" Height="44" CornerRadius="12" HorizontalAlignment="Left" Background="{DynamicResource BadBgBrush}"
+                            TextElement.Foreground="{DynamicResource BadBrush}">
+                        <v:Icon Data="{StaticResource IcPower}" Size="22" HorizontalAlignment="Center" VerticalAlignment="Center" StrokeThickness="2.2" />
+                    </Border>
+                    <TextBlock Text="{Binding ConfirmTitle}" FontSize="18" FontWeight="SemiBold" Margin="0,14,0,0" TextWrapping="Wrap" />
+                    <TextBlock Text="{Binding ConfirmMessage}" Foreground="{DynamicResource MutedBrush}" TextWrapping="Wrap" LineHeight="21" Margin="0,8,0,0" />
+                    <StackPanel Orientation="Horizontal" HorizontalAlignment="Right" Margin="0,20,0,0">
+                        <!-- Güvenli seçenek (Vazgeç) varsayılan odaktadır -->
+                        <Button Style="{StaticResource SecondaryButton}" Content="Vazgeç" Height="40" Padding="16,0" Command="{Binding ConfirmNoCommand}"
+                                v:Ui.FocusOnVisible="True" />
+                        <Button Style="{StaticResource DangerSolidButton}" Content="{Binding ConfirmYesText}" Height="40" Padding="16,0" Margin="8,0,0,0"
+                                Command="{Binding ConfirmYesCommand}" />
+                    </StackPanel>
+                </StackPanel>
+            </Border>
+        </Grid>
+
+        <!-- ================================================================ Bildirimler -->
+        <ItemsControl Grid.RowSpan="3" ItemsSource="{Binding Toasts}" HorizontalAlignment="Right" VerticalAlignment="Bottom" Margin="24,0,24,52"
+                      Focusable="False" IsTabStop="False">
+            <ItemsControl.ItemTemplate>
+                <DataTemplate>
+                    <Border Background="{DynamicResource PanelBrush}" BorderBrush="{DynamicResource LineBrush}" BorderThickness="1" CornerRadius="12"
+                            Padding="14,11" Margin="0,8,0,0" MaxWidth="460" HorizontalAlignment="Right" Effect="{DynamicResource PopupShadow}">
+                        <DockPanel>
+                            <Grid DockPanel.Dock="Left" Margin="0,0,10,0" VerticalAlignment="Top">
+                                <Border TextElement.Foreground="{DynamicResource OnBrush}" Visibility="{Binding IsError, Converter={StaticResource InverseBoolToVis}}">
+                                    <v:Icon Data="{StaticResource IcCheckCircle}" Size="18" />
+                                </Border>
+                                <Border TextElement.Foreground="{DynamicResource BadBrush}" Visibility="{Binding IsError, Converter={StaticResource BoolToVis}}">
+                                    <v:Icon Data="{StaticResource IcAlert}" Size="18" />
+                                </Border>
+                            </Grid>
+                            <TextBlock Text="{Binding Message}" TextWrapping="Wrap" FontSize="13" FontWeight="Medium" VerticalAlignment="Center" />
+                        </DockPanel>
+                    </Border>
+                </DataTemplate>
+            </ItemsControl.ItemTemplate>
+        </ItemsControl>
+    </Grid>
+</Window>

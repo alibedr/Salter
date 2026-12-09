@@ -1,0 +1,124 @@
+name: Şalter exe derle
+
+# Windows'ta Release derlemesi yapar, testleri çalıştırır ve hazır exe paketini (zip) GitHub Releases'a koyar.
+# Her dal kendi ön sürümünü günceller: "build-<dal-adı>".
+# main derlemesi ayrıca resmî sürümü yayınlar: AppInfo.Version'dan "vX.Y" etiketi ve release (zaten varsa dokunulmaz).
+on:
+  push:
+    branches: ["**"]
+    paths-ignore: ["**.md", "docs/**", "release/**"]
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+jobs:
+  build:
+    runs-on: windows-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: microsoft/setup-msbuild@v2
+
+      # Güncel Windows imajlarında .NET Framework 4.6.1 hedefleme paketi yok: başvuru derlemeleri NuGet'ten alınır
+      - name: .NET 4.6.1 başvuru derlemeleri
+        shell: pwsh
+        run: |
+          Invoke-WebRequest https://www.nuget.org/api/v2/package/Microsoft.NETFramework.ReferenceAssemblies.net461/1.0.3 -OutFile ref.zip
+          Expand-Archive ref.zip -DestinationPath refasm -Force
+
+      - name: Derle (Release)
+        shell: pwsh
+        run: |
+          $root = (Resolve-Path refasm\build).Path + "\"
+          msbuild Salter.csproj /p:Configuration=Release /p:Platform=AnyCPU "/p:TargetFrameworkRootPath=$root" /v:minimal /nologo 2>&1 | Tee-Object build.log
+          $code = $LASTEXITCODE
+          Select-String -Path build.log -Pattern ': (error|warning) ' | ForEach-Object {
+            $kind = if ($_.Line -match ': error ') { 'error' } else { 'warning' }
+            Write-Output "::${kind}::$($_.Line.Trim())"
+          }
+          exit $code
+
+      # Testler: ayrı test projesi (SalterTests) — SNMP kodlama, sahte ajanla okuma / kontrol, ayarlar.
+      # Bir test bile kalırsa iş durur: paket, ön sürüm ve resmî sürüm oluşmaz.
+      - name: Testleri derle ve çalıştır
+        shell: pwsh
+        run: |
+          $root = (Resolve-Path refasm\build).Path + "\"
+          msbuild SalterTests\SalterTests.csproj /p:Configuration=Release /p:Platform=AnyCPU "/p:TargetFrameworkRootPath=$root" /v:minimal /nologo 2>&1 | Tee-Object test-build.log
+          $code = $LASTEXITCODE
+          Select-String -Path test-build.log -Pattern ': error ' | ForEach-Object { Write-Output "::error::$($_.Line.Trim())" }
+          if ($code -ne 0) { exit $code }
+          & SalterTests\bin\Release\SalterTests.exe
+          exit $LASTEXITCODE
+
+      - name: Paketle
+        shell: pwsh
+        run: |
+          $out = "HazirExe\Salter"
+          New-Item -ItemType Directory -Force $out | Out-Null
+          Copy-Item bin\Release\Salter.exe $out
+          if (Test-Path bin\Release\Salter.exe.config) { Copy-Item bin\Release\Salter.exe.config $out }
+          Get-ChildItem -Recurse $out | Select-Object FullName, Length
+          Compress-Archive -Path $out -DestinationPath Salter.zip -Force
+
+      # Dal derlemesi: build-<dal> ön sürümü (main'de oluşturulmaz; main'de yalnız resmî sürüm tutulur)
+      - name: Ön sürümü güncelle
+        if: ${{ github.ref_name != 'main' }}
+        shell: pwsh
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          $branch = "${{ github.ref_name }}" -replace '[^A-Za-z0-9._-]', '-'
+          $tag = "build-$branch"
+          $notes = "Otomatik derleme: ${{ github.sha }}. Zip'i açıp Salter.exe'yi çalıştırın (.NET Framework 4.6.1+, Windows 10/11'de hazır)."
+          gh release delete $tag --yes --cleanup-tag 2>$null
+          # Etiketin silinmesi GitHub'da birkaç saniye sürebilir: oluşturma birkaç kez denenir
+          for ($i = 1; $i -le 5; $i++) {
+            Start-Sleep -Seconds (3 * $i)
+            gh release create $tag Salter.zip --prerelease --target "${{ github.sha }}" --title "Şalter derlemesi ($branch)" --notes $notes
+            if ($LASTEXITCODE -eq 0) { exit 0 }
+            gh release upload $tag Salter.zip --clobber 2>$null
+            if ($LASTEXITCODE -eq 0) { exit 0 }
+          }
+          exit 1
+
+      # Resmî sürüm: main'e her birleştirmede sürüm artırılır (AppInfo.Version); o sürümün release'i yoksa oluşturulur
+      - name: Resmî sürümü yayınla
+        if: ${{ github.ref_name == 'main' }}
+        shell: pwsh
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          $m = Select-String -Path AppInfo.cs -Pattern 'public const string Version = "([0-9.]+)"' | Select-Object -First 1
+          if (-not $m) { Write-Output "::error::AppInfo.cs içinde sürüm bulunamadı"; exit 1 }
+          $version = $m.Matches[0].Groups[1].Value
+          $tag = "v$version"
+          $sha = (git rev-parse HEAD).Trim()
+          gh release view $tag *> $null
+          if ($LASTEXITCODE -eq 0) { Write-Output "::notice::$tag zaten yayınlanmış"; exit 0 }
+          if (Test-Path release/SurumNotlari.md) {
+            gh release create $tag Salter.zip --target $sha --title "Şalter $version" --notes-file release/SurumNotlari.md --latest
+          } else {
+            gh release create $tag Salter.zip --target $sha --title "Şalter $version" --notes "Kurulum: Salter.zip'i açın, Salter.exe'yi çalıştırın." --latest
+          }
+          exit $LASTEXITCODE
+
+      # Releases sayfasında yalnız güncel sürüm kalır: eski vX.Y sürümleri (etiketleri kalır) ve tüm build-… ön sürümleri silinir
+      - name: Eski sürümleri temizle
+        if: ${{ github.ref_name == 'main' }}
+        shell: pwsh
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          $m = Select-String -Path AppInfo.cs -Pattern 'public const string Version = "([0-9.]+)"' | Select-Object -First 1
+          $current = "v" + $m.Matches[0].Groups[1].Value
+          gh release view $current *> $null
+          if ($LASTEXITCODE -ne 0) { Write-Output "::warning::$current yok; temizlik yapılmadı"; exit 0 }
+          $tags = gh api "repos/${{ github.repository }}/releases?per_page=100" --paginate --jq '.[].tag_name'
+          foreach ($t in $tags) {
+            if ($t -eq $current) { continue }
+            if ($t -like 'build-*') { gh release delete $t --yes --cleanup-tag; Write-Output "silindi: $t (etiketiyle)" }
+            elseif ($t -match '^v[0-9]') { gh release delete $t --yes; Write-Output "silindi: $t (etiket kaldı)" }
+          }
+          exit 0

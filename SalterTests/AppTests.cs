@@ -1,0 +1,213 @@
+using System;
+using System.Collections.Generic;
+using System.IO;
+using System.Linq;
+using System.Threading.Tasks;
+using Salter.Models;
+using Salter.Services;
+using Salter.Snmp;
+using Salter.ViewModels;
+
+namespace SalterTests
+{
+    /// <summary>Ayarlar, IP denetimi, CSV, tanılama yorumları ve çıkış görünüm modeli.</summary>
+    public class AppTests
+    {
+        private static string TempFile(string name)
+        {
+            string folder = Path.Combine(Path.GetTempPath(), "SalterTests", Guid.NewGuid().ToString("N"));
+            Directory.CreateDirectory(folder);
+            return Path.Combine(folder, name);
+        }
+
+        // ------------------------------------------------------------------ ayarlar
+
+        [Test]
+        public void Ayar_KaydetVeYukle()
+        {
+            string path = TempFile("ayarlar.xml");
+            var store = new SettingsStore(path);
+            AppSettings s = store.Load();
+            s.Theme = "light";
+            s.Devices[0].Ip = "10.0.0.5";
+            s.Devices[0].Community = "gizli-yazma";
+            s.Devices[0].Version = SnmpVersion.V1;
+            s.Devices[0].LockedOutlets = new List<int> { 2, 1, 2, 99 };
+            s.Oids.Entries.First(e => e.Field == OidField.OutletCurrent).Scale = 0.01;
+            s.RebootValue = 3;
+            store.Save(s);
+
+            Check.True(!File.ReadAllText(path).Contains("gizli-yazma"), "community dosyada düz metin olmamalı");
+
+            AppSettings loaded = new SettingsStore(path).Load();
+            Check.Equal("light", loaded.Theme, "tema");
+            Check.Equal("10.0.0.5", loaded.Devices[0].Ip, "IP");
+            Check.Equal("gizli-yazma", loaded.Devices[0].Community, "community çözüldü");
+            Check.Equal(SnmpVersion.V1, loaded.Devices[0].Version, "sürüm");
+            Check.Equal("1,2", string.Join(",", loaded.Devices[0].LockedOutlets), "kilitler sıralı, tekil, aralıkta");
+            Check.Equal(0.01, loaded.Oids.ScaleOf(OidField.OutletCurrent), "ölçek");
+            Check.Equal(3, loaded.RebootValue, "yeniden başlatma değeri");
+            Check.Equal(Enum.GetValues(typeof(OidField)).Length, loaded.Oids.Entries.Count, "her alan bir kez");
+        }
+
+        [Test]
+        public void Ayar_BozukDosyaYedeklenirVarsayilanlaAcilir()
+        {
+            string path = TempFile("ayarlar.xml");
+            File.WriteAllText(path, "<SalterAyarlari><Devices><bozuk");
+            var store = new SettingsStore(path);
+            AppSettings s = store.Load();
+            Check.NotNull(store.CorruptBackupPath, "yedek yolu");
+            Check.True(File.Exists(store.CorruptBackupPath), "yedek dosyası");
+            Check.Equal(1, s.Devices.Count, "varsayılan cihaz");
+            Check.Equal("18.2.2.128", s.Devices[0].Ip, "varsayılan IP");
+            Check.Equal(DeviceSettings.DefaultCommunity, s.Devices[0].Community, "varsayılan community");
+        }
+
+        [Test]
+        public void Ayar_EksikVeAralikDisiDegerlerDuzeltilir()
+        {
+            var s = new AppSettings();
+            s.Devices.Add(new DeviceSettings { Port = 0, TimeoutMs = 5, Retries = 9, PollMs = 0 });
+            s.Oids.Entries.RemoveAll(e => e.Field == OidField.OutletEnergy);
+            s.Oids.Entries.First(e => e.Field == OidField.OutletPower).Scale = 0;
+            s.ChunkSize = 500;
+            s.Theme = "mor";
+            SettingsStore.Normalize(s);
+            Check.Equal(161, s.Devices[0].Port, "port");
+            Check.Equal(200, s.Devices[0].TimeoutMs, "zaman aşımı alt sınır");
+            Check.Equal(5, s.Devices[0].Retries, "tekrar üst sınır");
+            Check.Equal(2000, s.Devices[0].PollMs, "yoklama varsayılan");
+            Check.True(s.Oids.Entries.Any(e => e.Field == OidField.OutletEnergy), "eksik OID alanı eklendi");
+            Check.Equal(1.0, s.Oids.ScaleOf(OidField.OutletPower), "0 ölçek → 1");
+            Check.Equal(60, s.ChunkSize, "grup üst sınır");
+            Check.Equal("dark", s.Theme, "bilinmeyen tema → koyu");
+        }
+
+        [Test]
+        public void Ayar_SayiAlanlariVirgulVeNoktaKabulEder()
+        {
+            var errors = new List<string>();
+            Check.Equal(0.01, SettingsViewModel.ParseDouble("0,01", -10, 10, "ölçek", errors), "virgül");
+            Check.Equal(0.01, SettingsViewModel.ParseDouble("0.01", -10, 10, "ölçek", errors), "nokta");
+            Check.Equal(0, errors.Count, "hata yok");
+            SettingsViewModel.ParseDouble("abc", -10, 10, "ölçek", errors);
+            SettingsViewModel.ParseInt("70000", 1, 65535, "Port", errors);
+            Check.Equal(2, errors.Count, "iki hata");
+        }
+
+        // ------------------------------------------------------------------ IP
+
+        [Test]
+        public void Ip_DogrulamaKurallari()
+        {
+            foreach (string ok in new[] { "18.2.2.128", "192.168.1.1", "0.0.0.0", "255.255.255.255", " 10.0.0.1 " })
+                Check.True(IpAddressText.IsValidIPv4(ok), "geçerli: " + ok);
+            foreach (string bad in new[] { "", "1.2.3", "1.2.3.4.5", "256.1.1.1", "01.2.3.4", "a.b.c.d", "1.2.3.-4", "18.2.2.128/24", null })
+                Check.True(!IpAddressText.IsValidIPv4(bad), "geçersiz: " + bad);
+            Check.Contains("boş", IpAddressText.Validate("  "), "boş mesajı");
+            Check.Null(IpAddressText.Validate("18.2.2.128"), "geçerli adreste hata yok");
+        }
+
+        // ------------------------------------------------------------------ CSV
+
+        [Test]
+        public void Csv_TurkceBicimVeKacis()
+        {
+            var s = new PduSnapshot(16) { Name = "PDU;A", TotalCurrent = 10.126, Time = new DateTime(2026, 12, 9, 15, 0, 0) };
+            s.Outlets[0].Name = "Core \"Switch\"";
+            s.Outlets[0].StatusCode = 2;
+            s.Outlets[0].Power = 318.4;
+            s.Outlets[0].Current = 1.42;
+            string csv = CsvExport.Build(new[] { s });
+            string[] lines = csv.Split(new[] { Environment.NewLine }, StringSplitOptions.RemoveEmptyEntries);
+            Check.Equal(CsvExport.Header, lines[0], "başlık");
+            Check.Equal(18, lines.Length, "başlık + toplam + 16 çıkış");
+            Check.Contains("\"PDU;A\"", lines[1], "ayırıcı içeren alan tırnaklı");
+            Check.Contains("10,13", lines[1], "ondalık virgül");
+            Check.Contains("\"Core \"\"Switch\"\"\"", lines[2], "tırnak kaçışı");
+            Check.Contains(";Açık;1,42;", lines[2], "durum ve akım");
+        }
+
+        // ------------------------------------------------------------------ tanılama
+
+        [Test]
+        public void Tanilama_DegerlerYorumlanir()
+        {
+            OidMap map = OidMap.CreateDefault();
+            map.Entries.First(e => e.Field == OidField.OutletCurrent).Scale = 0.01;
+            var lookup = DiagnosticsViewModel.BuildLookup(map);
+            string baseText = OidMap.DefaultBase;
+
+            DiagnosticRow current = DiagnosticsViewModel.Describe(new VarBind(map.Resolve(OidField.OutletCurrent, 1), SnmpValue.FromInteger(142)), lookup, baseText, map);
+            Check.Equal("{taban}.2.1.1.3.1", current.Oid, "tabana göre kısa OID");
+            Check.Contains("1,42", current.Meaning, "ölçekli değer");
+            Check.Contains("çıkış 1", current.Meaning, "hangi çıkış");
+
+            DiagnosticRow status = DiagnosticsViewModel.Describe(new VarBind(map.Resolve(OidField.OutletStatus, 1), SnmpValue.FromInteger(2)), lookup, baseText, map);
+            Check.Contains("Açık", status.Meaning, "durum etiketi");
+
+            DiagnosticRow missing = DiagnosticsViewModel.Describe(new VarBind(map.Resolve(OidField.OutletStatus, 9), SnmpValue.FromException(Ber.NoSuchInstance)), lookup, baseText, map);
+            Check.True(missing.IsProblem, "eksik değer işaretlenmeli");
+            Check.Contains("yok", missing.Meaning, "eksik mesajı");
+
+            DiagnosticRow unknown = DiagnosticsViewModel.Describe(new VarBind(Oid.Parse("1.3.6.1.2.1.1.1.0"), SnmpValue.FromString("ATEN")), lookup, baseText, map);
+            Check.Equal("1.3.6.1.2.1.1.1.0", unknown.Oid, "taban dışı OID tam yazılır");
+            Check.Equal("", unknown.Meaning, "bilinmeyen OID yorumsuz");
+        }
+
+        // ------------------------------------------------------------------ çıkış görünüm modeli
+
+        private static OutletViewModel NewOutlet(List<string> log)
+        {
+            return new OutletViewModel(3,
+                (o, cmd) => { log.Add("send:" + cmd); return Task.FromResult(0); },
+                o => log.Add("detail"),
+                o => log.Add("confirmOff"),
+                o => log.Add("confirmReboot"));
+        }
+
+        [Test]
+        public void Cikis_DugmeDurumlari()
+        {
+            var log = new List<string>();
+            OutletViewModel o = NewOutlet(log);
+            o.IsConnected = true;
+            o.Update(new OutletReading(3) { Name = "SRV-WEB01", StatusCode = 2, Power = 241, Current = 1.08 }, true);
+            Check.Equal("Kapat", o.PowerButtonText, "açık çıkışta Kapat");
+            Check.True(o.CanTurnOff && !o.CanTurnOn, "yalnız kapatılabilir");
+            o.PowerCommand.Execute(null);
+            Check.Equal("confirmOff", log.Last(), "kapatma onay ister");
+
+            o.Update(new OutletReading(3) { StatusCode = 1 }, true);
+            Check.Equal("Aç", o.PowerButtonText, "kapalı çıkışta Aç");
+            Check.True(o.PowerButtonIsPrimary, "Aç vurgulu");
+            Check.Equal("SRV-WEB01", o.Name, "ad okunamazsa eskisi kalır");
+
+            o.IsLocked = true;
+            Check.Equal("Kilitli", o.PowerButtonText, "kilitli");
+            Check.True(!o.PowerCommand.CanExecute(null), "kilitliyken komut kapalı");
+
+            o.IsLocked = false;
+            o.IsConnected = false;
+            Check.True(!o.TurnOnCommand.CanExecute(null), "bağlı değilken komut kapalı");
+
+            o.IsConnected = true;
+            o.Update(new OutletReading(3) { StatusCode = 5 }, true);
+            Check.True(!o.CanToggle, "arızada kontrol yok");
+            Check.Equal("Arıza", o.StatusText, "arıza etiketi");
+        }
+
+        [Test]
+        public void Cikis_GrafikGecmisiSinirli()
+        {
+            OutletViewModel o = NewOutlet(new List<string>());
+            for (int i = 0; i < 50; i++) o.Update(new OutletReading(3) { StatusCode = 2, Power = i }, true);
+            Check.Equal(OutletViewModel.HistoryLength, o.History.Length, "en çok 30 nokta");
+            Check.Equal(49.0, o.History.Last(), "son nokta en yeni");
+            o.Update(new OutletReading(3) { StatusCode = 2, Power = 1000 }, false);
+            Check.Equal(49.0, o.History.Last(), "detay okuması grafiğe eklenmez");
+            Check.Equal("1.000", o.PowerText, "Türkçe binlik ayırıcı");
+        }
+    }
+}
