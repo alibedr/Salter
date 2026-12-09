@@ -52,15 +52,6 @@ jobs:
           & SalterTests\bin\Release\SalterTests.exe
           exit $LASTEXITCODE
 
-      # Arayüz duman testinin ekran görüntüleri (geliştiricinin arayüzü derlemeden görebilmesi için)
-      - name: Ekran görüntülerini yükle
-        if: ${{ always() }}
-        uses: actions/upload-artifact@v4
-        with:
-          name: ekranlar
-          path: SalterTests/bin/Release/Ekranlar/
-          if-no-files-found: ignore
-
       - name: Paketle
         shell: pwsh
         run: |
@@ -70,6 +61,8 @@ jobs:
           if (Test-Path bin\Release\Salter.exe.config) { Copy-Item bin\Release\Salter.exe.config $out }
           Get-ChildItem -Recurse $out | Select-Object FullName, Length
           Compress-Archive -Path $out -DestinationPath Salter.zip -Force
+          # Arayüz duman testinin ekran görüntüleri: dal ön sürümüne ayrı dosya olarak konur (arayüzü derlemeden görmek için)
+          if (Test-Path SalterTests\bin\Release\Ekranlar) { Compress-Archive -Path SalterTests\bin\Release\Ekranlar\* -DestinationPath ekranlar.zip -Force }
 
       # Dal derlemesi: build-<dal> ön sürümü (main'de oluşturulmaz; main'de yalnız resmî sürüm tutulur)
       - name: Ön sürümü güncelle
@@ -85,7 +78,9 @@ jobs:
           # Etiketin silinmesi GitHub'da birkaç saniye sürebilir: oluşturma birkaç kez denenir
           for ($i = 1; $i -le 5; $i++) {
             Start-Sleep -Seconds (3 * $i)
-            gh release create $tag Salter.zip --prerelease --target "${{ github.sha }}" --title "Şalter derlemesi ($branch)" --notes $notes
+            $files = @("Salter.zip")
+            if (Test-Path ekranlar.zip) { $files += "ekranlar.zip" }
+            gh release create $tag @files --prerelease --target "${{ github.sha }}" --title "Şalter derlemesi ($branch)" --notes $notes
             if ($LASTEXITCODE -eq 0) { exit 0 }
             gh release upload $tag Salter.zip --clobber 2>$null
             if ($LASTEXITCODE -eq 0) { exit 0 }
