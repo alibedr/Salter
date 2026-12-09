@@ -1,0 +1,156 @@
+using System;
+using System.Collections.Generic;
+using System.Diagnostics;
+using System.IO;
+using System.Linq;
+using System.Windows;
+using System.Windows.Media;
+using System.Windows.Media.Imaging;
+using System.Windows.Threading;
+using Salter.Models;
+using Salter.Services;
+using Salter.Themes;
+using Salter.ViewModels;
+using Salter.Views;
+
+namespace SalterTests
+{
+    /// <summary>
+    /// Arayüz duman testi: gerçek pencereyi simülatörle açar, tüm ekranları dolaşır. XAML hataları, eksik kaynaklar ve
+    /// bağlama (binding) yol hataları testi düşürür. Her ekranın görüntüsü "Ekranlar" klasörüne yazılır (CI'de yüklenir).
+    /// </summary>
+    public class UiSmokeTests
+    {
+        private sealed class BindingErrorListener : TraceListener
+        {
+            public readonly List<string> Messages = new List<string>();
+            public override void Write(string message) { lock (Messages) Messages.Add(message); }
+            public override void WriteLine(string message) { lock (Messages) Messages.Add(message); }
+        }
+
+        private static readonly string ShotFolder = Path.Combine(AppDomain.CurrentDomain.BaseDirectory, "Ekranlar");
+
+        private static void Pump(int ms)
+        {
+            var frame = new DispatcherFrame();
+            var timer = new DispatcherTimer { Interval = TimeSpan.FromMilliseconds(ms) };
+            timer.Tick += (s, e) => { timer.Stop(); frame.Continue = false; };
+            timer.Start();
+            Dispatcher.PushFrame(frame);
+        }
+
+        private static void Shot(Window window, string name)
+        {
+            Pump(250);
+            var content = (FrameworkElement)window.Content;
+            int w = (int)Math.Ceiling(content.ActualWidth);
+            int h = (int)Math.Ceiling(content.ActualHeight);
+            if (w <= 0 || h <= 0) return;
+            var bitmap = new RenderTargetBitmap(w, h, 96, 96, PixelFormats.Pbgra32);
+            var background = new DrawingVisual();
+            using (DrawingContext dc = background.RenderOpen())
+                dc.DrawRectangle((Brush)Application.Current.FindResource("BgBrush"), null, new Rect(0, 0, w, h));
+            bitmap.Render(background);
+            bitmap.Render(content);
+            var encoder = new PngBitmapEncoder();
+            encoder.Frames.Add(BitmapFrame.Create(bitmap));
+            Directory.CreateDirectory(ShotFolder);
+            using (var file = File.Create(Path.Combine(ShotFolder, name + ".png")))
+                encoder.Save(file);
+        }
+
+        [Test]
+        public void Arayuz_TumEkranlarSimulatorleAcilir()
+        {
+            var listener = new BindingErrorListener();
+            PresentationTraceSources.Refresh();
+            PresentationTraceSources.DataBindingSource.Listeners.Add(listener);
+            PresentationTraceSources.DataBindingSource.Switch.Level = SourceLevels.Warning;
+
+            var errors = new List<string>();
+            DispatcherUnhandledExceptionEventHandler onError = (s, e) => { errors.Add(e.Exception.ToString()); e.Handled = true; };
+            Dispatcher.CurrentDispatcher.UnhandledException += onError;
+
+            var app = Application.Current as App ?? new App();
+            app.InitializeComponent();
+            ThemeManager.Apply("dark");
+
+            var settings = new AppSettings();
+            SettingsStore.Normalize(settings);
+            var vm = new MainViewModel(settings, null);
+            var window = new MainWindow(vm) { Width = 1440, Height = 940, WindowStartupLocation = WindowStartupLocation.Manual, Left = 0, Top = 0 };
+            try
+            {
+                window.Show();
+                Pump(300);
+                Shot(window, "00_baslangic");
+
+                vm.SelectedDevice = vm.Devices.Last(d => d.IsSimulator);
+                vm.ConnectCommand.Execute(null);
+                Pump(2500);
+                Check.True(vm.ConnectionText.StartsWith("Bağlı"), "simülatöre bağlanmalı, durum: " + vm.ConnectionText);
+                Check.Equal("Core-Switch-01", vm.Outlets[0].Name, "çıkış 1 adı okundu");
+                Check.Equal("PDU-SIMULATOR", vm.PduName, "PDU adı");
+                Check.True(vm.Outlets[0].IsLocked, "simülatörde çıkış 1 kilitli");
+                Shot(window, "01_pano_koyu");
+
+                vm.Outlets[4].DetailCommand.Execute(null);
+                Pump(1500);
+                Check.True(vm.IsDetailOpen, "detay paneli açık");
+                Shot(window, "02_detay_paneli");
+                vm.CloseOverlayCommand.Execute(null);
+                Check.True(!vm.IsDetailOpen, "Esc paneli kapatır");
+
+                vm.Outlets[4].PowerCommand.Execute(null);
+                Pump(200);
+                Check.True(vm.IsConfirmOpen, "açık çıkışı kapatmak onay ister");
+                Shot(window, "03_onay");
+                vm.ConfirmYesCommand.Execute(null);
+                Pump(1500);
+                Check.Equal(OutletStatus.Off, vm.Outlets[4].Status, "onaydan sonra çıkış 5 kapandı");
+                Shot(window, "04_kapatildi_bildirim");
+
+                vm.FilterAlert = true;
+                Pump(300);
+                Check.Equal(2, vm.OutletsView.Cast<object>().Count(), "uyarı filtresi: arıza + kullanılamıyor");
+                Shot(window, "05_filtre_uyari");
+                vm.FilterAll = true;
+
+                vm.ToggleThemeCommand.Execute(null);
+                Pump(500);
+                Shot(window, "06_pano_acik");
+                vm.ToggleThemeCommand.Execute(null);
+
+                vm.IsDiagnostics = true;
+                vm.Diagnostics.IsWalk = true;
+                vm.Diagnostics.SendCommand.Execute(null);
+                Pump(6000);
+                Check.True(vm.Diagnostics.Rows.Count > 50, "WALK satırları: " + vm.Diagnostics.Rows.Count);
+                Shot(window, "07_tanilama");
+
+                vm.IsSettings = true;
+                Pump(500);
+                Shot(window, "08_ayarlar");
+
+                vm.IsDashboard = true;
+                window.Width = 1024;
+                Pump(500);
+                Shot(window, "09_dar_pencere");
+            }
+            finally
+            {
+                vm.Dispose();
+                window.Close();
+                Dispatcher.CurrentDispatcher.UnhandledException -= onError;
+                PresentationTraceSources.DataBindingSource.Listeners.Remove(listener);
+            }
+
+            List<string> messages;
+            lock (listener.Messages) messages = listener.Messages.ToList();
+            foreach (string m in messages) Console.WriteLine("          bağlama: " + m);
+            var pathErrors = messages.Where(m => m.Contains("BindingExpression path error")).ToList();
+            Check.True(errors.Count == 0, "arayüzde beklenmeyen hata: " + string.Join(" | ", errors));
+            Check.True(pathErrors.Count == 0, "bağlama yol hatası: " + string.Join(" | ", pathErrors));
+        }
+    }
+}

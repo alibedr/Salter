@@ -52,6 +52,15 @@ jobs:
           & SalterTests\bin\Release\SalterTests.exe
           exit $LASTEXITCODE
 
+      # Arayüz duman testinin ekran görüntüleri (geliştiricinin arayüzü derlemeden görebilmesi için)
+      - name: Ekran görüntülerini yükle
+        if: ${{ always() }}
+        uses: actions/upload-artifact@v4
+        with:
+          name: ekranlar
+          path: SalterTests/bin/Release/Ekranlar/
+          if-no-files-found: ignore
+
       - name: Paketle
         shell: pwsh
         run: |

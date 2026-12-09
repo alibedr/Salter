@@ -45,6 +45,7 @@
     <Compile Include="SnmpTests.cs" />
     <Compile Include="PduTests.cs" />
     <Compile Include="AppTests.cs" />
+    <Compile Include="UiSmokeTests.cs" />
   </ItemGroup>
   <ItemGroup>
     <ProjectReference Include="..\Salter.csproj">
