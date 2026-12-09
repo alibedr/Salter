@@ -7,7 +7,7 @@
         <StackPanel Margin="24" MaxWidth="1680">
 
             <!-- ============================================================ Özet kartları -->
-            <v:ResponsiveGrid MinItemWidth="210" MaxColumns="5" Spacing="16">
+            <v:ResponsiveGrid MinItemWidth="210" MaxColumns="5" Spacing="16" Balanced="True">
                 <ContentControl Style="{StaticResource Card}">
                     <StackPanel>
                         <TextBlock Text="Cihaz" Style="{StaticResource MutedText}" FontSize="13" FontWeight="Medium" />
@@ -16,8 +16,8 @@
                         <WrapPanel Margin="0,10,0,0">
                             <Border Style="{StaticResource Chip}" Tag="On" Margin="0,0,6,6"><TextBlock Text="{Binding CountOnText}" VerticalAlignment="Center" /></Border>
                             <Border Style="{StaticResource Chip}" Tag="Off" Margin="0,0,6,6"><TextBlock Text="{Binding CountOffText}" VerticalAlignment="Center" /></Border>
-                            <Border Style="{StaticResource Chip}" Tag="Warn" Margin="0,0,6,6"><TextBlock Text="{Binding CountWarnText}" VerticalAlignment="Center" /></Border>
-                            <Border Style="{StaticResource Chip}" Tag="Bad" Margin="0,0,6,6"><TextBlock Text="{Binding CountBadText}" VerticalAlignment="Center" /></Border>
+                            <Border Style="{StaticResource Chip}" Tag="Warn" Margin="0,0,6,6" Visibility="{Binding HasWarn, Converter={StaticResource BoolToVis}}"><TextBlock Text="{Binding CountWarnText}" VerticalAlignment="Center" /></Border>
+                            <Border Style="{StaticResource Chip}" Tag="Bad" Margin="0,0,6,6" Visibility="{Binding HasBad, Converter={StaticResource BoolToVis}}"><TextBlock Text="{Binding CountBadText}" VerticalAlignment="Center" /></Border>
                         </WrapPanel>
                     </StackPanel>
                 </ContentControl>

@@ -204,6 +204,17 @@ namespace Salter.Views
             set { SetValue(SpacingProperty, value); }
         }
 
+        public static readonly DependencyProperty BalancedProperty = DependencyProperty.Register(
+            "Balanced", typeof(bool), typeof(ResponsiveGrid),
+            new FrameworkPropertyMetadata(false, FrameworkPropertyMetadataOptions.AffectsMeasure));
+
+        /// <summary>Satırları dengeler (özet kartları için); çıkış ızgarasında kapalı.</summary>
+        public bool Balanced
+        {
+            get { return (bool)GetValue(BalancedProperty); }
+            set { SetValue(BalancedProperty, value); }
+        }
+
         private int _columns = 1;
         private double _itemWidth;
         private readonly List<double> _rowHeights = new List<double>();
@@ -211,8 +222,19 @@ namespace Salter.Views
         protected override Size MeasureOverride(Size availableSize)
         {
             double width = double.IsInfinity(availableSize.Width) ? MinItemWidth * MaxColumns + Spacing * (MaxColumns - 1) : availableSize.Width;
-            // Sütun sayısı yalnız genişliğe bağlı: filtreyle az kart kalınca kartlar dev gibi uzamaz
+            // Sütun sayısı genişliğe bağlı: filtreyle az kart kalınca kartlar dev gibi uzamaz
             _columns = Math.Max(1, Math.Min(Math.Max(1, MaxColumns), (int)Math.Floor((width + Spacing) / (MinItemWidth + Spacing))));
+            if (Balanced)
+            {
+                // Son satırda tek başına kart kalmasın: 5 kart 4 sütuna sığıyorsa 4+1 yerine 3+2
+                int count = 0;
+                foreach (UIElement child in InternalChildren) if (child.Visibility != Visibility.Collapsed) count++;
+                if (count > _columns)
+                {
+                    int rows = (count + _columns - 1) / _columns;
+                    _columns = (count + rows - 1) / rows;
+                }
+            }
             _itemWidth = Math.Max(0, (width - Spacing * (_columns - 1)) / _columns);
 
             _rowHeights.Clear();

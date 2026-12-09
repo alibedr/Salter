@@ -379,6 +379,17 @@ namespace Salter.ViewModels
         public string CountOnText { get { return Outlets.Count(o => o.Status == OutletStatus.On) + " açık"; } }
         public string CountOffText { get { return Outlets.Count(o => o.Status == OutletStatus.Off) + " kapalı"; } }
         public string CountWarnText { get { return Outlets.Count(o => OutletStatusInfo.Tone(o.Status) == StatusTone.Warn) + " bekliyor"; } }
+        public bool HasWarn { get { return Outlets.Any(o => OutletStatusInfo.Tone(o.Status) == StatusTone.Warn); } }
+
+        public bool HasBad
+        {
+            get
+            {
+                return Outlets.Any(o => o.Status == OutletStatus.Fault || o.Status == OutletStatus.NoAuth
+                    || o.Status == OutletStatus.NotAvailable || o.Status == OutletStatus.Unknown);
+            }
+        }
+
         public string CountBadText
         {
             get
@@ -736,7 +747,7 @@ namespace Salter.ViewModels
             CheckOverload();
             if (_filter != "all") OutletsView.Refresh();
             Raise("PduName", "TotalCurrentText", "TotalVoltageText", "TotalPowerText", "TotalEnergyText", "TotalPowerHistory",
-                "LoadPercent", "LoadText", "IsOverload", "CountOnText", "CountOffText", "CountWarnText", "CountBadText",
+                "LoadPercent", "LoadText", "IsOverload", "CountOnText", "CountOffText", "CountWarnText", "CountBadText", "HasWarn", "HasBad",
                 "ShownCountText", "LastUpdateText", "LatencyText", "MissingText", "HasMissing", "ConnectionText");
         }
 
@@ -778,7 +789,7 @@ namespace Salter.ViewModels
             _recent.Clear();
             foreach (var o in Outlets) o.Update(new OutletReading(o.Number) { Name = "Çıkış " + o.Number }, false);
             Raise("PduName", "TotalCurrentText", "TotalVoltageText", "TotalPowerText", "TotalEnergyText", "TotalPowerHistory",
-                "LoadPercent", "LoadText", "IsOverload", "CountOnText", "CountOffText", "CountWarnText", "CountBadText",
+                "LoadPercent", "LoadText", "IsOverload", "CountOnText", "CountOffText", "CountWarnText", "CountBadText", "HasWarn", "HasBad",
                 "ShownCountText", "LastUpdateText", "LatencyText", "MissingText", "HasMissing");
         }
 

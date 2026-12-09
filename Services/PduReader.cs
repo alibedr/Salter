@@ -48,7 +48,9 @@ namespace Salter.Services
             slots.Add(Number(OidField.TotalEnergy, 0, v => snapshot.TotalEnergy = v));
             foreach (OutletReading outlet in snapshot.Outlets) AddOutletSlots(outlet, slots);
 
-            snapshot.MissingValues = await FillAsync(target, slots, cancellationToken).ConfigureAwait(false);
+            List<Slot> missing = await FillAsync(target, slots, cancellationToken).ConfigureAwait(false);
+            // Arızalı, yetkisiz ya da kullanılamayan çıkışın değer döndürmemesi doğaldır: uyarı sayısına katılmaz
+            snapshot.MissingValues = missing.Count(m => m.Outlet == 0 || !IsDataless(snapshot.Outlets[m.Outlet - 1].Status));
             snapshot.LatencyMs = (int)clock.ElapsedMilliseconds;
             snapshot.Time = DateTime.Now;
             return snapshot;
@@ -65,6 +67,11 @@ namespace Salter.Services
             return outlet;
         }
 
+        private static bool IsDataless(OutletStatus status)
+        {
+            return status == OutletStatus.Fault || status == OutletStatus.NoAuth || status == OutletStatus.NotAvailable;
+        }
+
         private void AddOutletSlots(OutletReading outlet, List<Slot> slots)
         {
             int n = outlet.Number;
@@ -77,10 +84,10 @@ namespace Salter.Services
             slots.Add(Number(OidField.OutletEnergy, n, v => outlet.Energy = v));
         }
 
-        /// <summary>Tüm yuvaları gruplar halinde okur; okunamayan değer sayısını döndürür.</summary>
-        private async Task<int> FillAsync(SnmpTarget target, List<Slot> slots, CancellationToken cancellationToken)
+        /// <summary>Tüm yuvaları gruplar halinde okur; okunamayan yuvaları döndürür.</summary>
+        private async Task<List<Slot>> FillAsync(SnmpTarget target, List<Slot> slots, CancellationToken cancellationToken)
         {
-            int missing = 0;
+            var missing = new List<Slot>();
             int succeeded = 0;
             SnmpException firstFailure = null;
             for (int start = 0; start < slots.Count; start += _chunkSize)
@@ -88,19 +95,19 @@ namespace Salter.Services
                 var chunk = slots.Skip(start).Take(_chunkSize).ToList();
                 try
                 {
-                    missing += await ReadChunkAsync(target, chunk, cancellationToken).ConfigureAwait(false);
+                    missing.AddRange(await ReadChunkAsync(target, chunk, cancellationToken).ConfigureAwait(false));
                     succeeded++;
                 }
                 catch (SnmpTimeoutException)
                 {
                     // İlk grup yanıtsızsa cihaz kapalı / ulaşılamaz: diğer grupları da bekleyip süreyi uzatma
                     if (succeeded == 0) throw;
-                    missing += chunk.Count;
+                    missing.AddRange(chunk);
                 }
                 catch (SnmpDecodeException ex)
                 {
                     if (firstFailure == null) firstFailure = ex;
-                    missing += chunk.Count;
+                    missing.AddRange(chunk);
                     Log.Warn("Bozuk yanıt (" + target + "): " + ex.Message);
                 }
             }
@@ -108,10 +115,10 @@ namespace Salter.Services
             return missing;
         }
 
-        private async Task<int> ReadChunkAsync(SnmpTarget target, List<Slot> chunk, CancellationToken cancellationToken)
+        private async Task<List<Slot>> ReadChunkAsync(SnmpTarget target, List<Slot> chunk, CancellationToken cancellationToken)
         {
             var pending = new List<Slot>(chunk);
-            int missing = 0;
+            var missing = new List<Slot>();
             while (pending.Count > 0)
             {
                 SnmpPdu response = await _client.SendAsync(target, SnmpPdu.Get(pending.Select(s => s.Oid)), cancellationToken).ConfigureAwait(false);
@@ -119,43 +126,44 @@ namespace Salter.Services
 
                 if (response.ErrorStatus == SnmpError.NoError)
                 {
-                    missing += Apply(pending, response.VarBinds);
+                    missing.AddRange(Apply(pending, response.VarBinds));
                     return missing;
                 }
                 if (response.ErrorStatus == SnmpError.NoSuchName && response.ErrorIndex >= 1 && response.ErrorIndex <= pending.Count)
                 {
                     // v1: bir OID cihazda yok; onu çıkarıp kalanları yeniden iste
+                    missing.Add(pending[response.ErrorIndex - 1]);
                     pending.RemoveAt(response.ErrorIndex - 1);
-                    missing++;
                     continue;
                 }
                 if (response.ErrorStatus == SnmpError.TooBig && pending.Count > 1)
                 {
                     int half = pending.Count / 2;
-                    missing += await ReadChunkAsync(target, pending.Take(half).ToList(), cancellationToken).ConfigureAwait(false);
-                    missing += await ReadChunkAsync(target, pending.Skip(half).ToList(), cancellationToken).ConfigureAwait(false);
+                    missing.AddRange(await ReadChunkAsync(target, pending.Take(half).ToList(), cancellationToken).ConfigureAwait(false));
+                    missing.AddRange(await ReadChunkAsync(target, pending.Skip(half).ToList(), cancellationToken).ConfigureAwait(false));
                     return missing;
                 }
                 Log.Warn("Cihaz okuma isteğini reddetti (" + target + "): " + SnmpError.Name(response.ErrorStatus)
                     + ", sıra " + response.ErrorIndex);
-                return missing + pending.Count;
+                missing.AddRange(pending);
+                return missing;
             }
             return missing;
         }
 
         /// <summary>Yanıttaki değerleri yuvalara yazar. Eşleşme OID ile; OID farklı dönmüşse sırayla.</summary>
-        private static int Apply(List<Slot> slots, List<VarBind> varBinds)
+        private static List<Slot> Apply(List<Slot> slots, List<VarBind> varBinds)
         {
             var byOid = new Dictionary<Oid, VarBind>();
             foreach (var vb in varBinds)
                 if (!byOid.ContainsKey(vb.Oid)) byOid[vb.Oid] = vb;
 
-            int missing = 0;
+            var missing = new List<Slot>();
             for (int i = 0; i < slots.Count; i++)
             {
                 VarBind vb;
                 if (!byOid.TryGetValue(slots[i].Oid, out vb)) vb = i < varBinds.Count ? varBinds[i] : null;
-                if (vb == null || vb.Value.IsException || vb.Value.Tag == Ber.Null || !slots[i].Apply(vb.Value)) missing++;
+                if (vb == null || vb.Value.IsException || vb.Value.Tag == Ber.Null || !slots[i].Apply(vb.Value)) missing.Add(slots[i]);
             }
             return missing;
         }
@@ -163,7 +171,7 @@ namespace Salter.Services
         private Slot Number(OidField field, int outlet, Action<double?> set)
         {
             double scale = _map.ScaleOf(field);
-            return new Slot(_map.Resolve(field, outlet), value =>
+            return new Slot(_map.Resolve(field, outlet), outlet, value =>
             {
                 double number;
                 if (!value.TryGetNumber(out number)) return false;
@@ -174,7 +182,7 @@ namespace Salter.Services
 
         private Slot Text(OidField field, int outlet, Action<string> set)
         {
-            return new Slot(_map.Resolve(field, outlet), value =>
+            return new Slot(_map.Resolve(field, outlet), outlet, value =>
             {
                 string text = value.Text;
                 if (text == null && value.Bytes == null) text = value.Display;
@@ -186,7 +194,7 @@ namespace Salter.Services
 
         private Slot Status(int outlet, Action<long?> set)
         {
-            return new Slot(_map.Resolve(OidField.OutletStatus, outlet), value =>
+            return new Slot(_map.Resolve(OidField.OutletStatus, outlet), outlet, value =>
             {
                 double number;
                 if (!value.TryGetNumber(out number)) return false;
@@ -197,13 +205,17 @@ namespace Salter.Services
 
         private sealed class Slot
         {
-            public Slot(Oid oid, Func<SnmpValue, bool> apply)
+            public Slot(Oid oid, int outlet, Func<SnmpValue, bool> apply)
             {
                 Oid = oid;
+                Outlet = outlet;
                 Apply = apply;
             }
 
             public Oid Oid { get; private set; }
+
+            /// <summary>Çıkış numarası (PDU toplam değerlerinde 0).</summary>
+            public int Outlet { get; private set; }
             public Func<SnmpValue, bool> Apply { get; private set; }
         }
     }

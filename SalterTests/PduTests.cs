@@ -291,7 +291,7 @@ namespace SalterTests
                 var reader = new PduReader(sim, map, 16, 20);
                 PduSnapshot s = await reader.ReadAllAsync(target, CancellationToken.None);
                 Check.Equal("PDU-SIMULATOR", s.Name, "ad");
-                Check.Equal(10, s.MissingValues, "arızalı ve kullanılamayan çıkışların 5'er değeri yok");
+                Check.Equal(0, s.MissingValues, "arızalı ve kullanılamayan çıkışların boş değerleri uyarı sayılmaz");
                 Check.Equal(OutletStatus.Fault, s.Outlets[13].Status, "çıkış 14 arıza");
 
                 var controller = new PduController(sim, map, 2, 1, 0);
