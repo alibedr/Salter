@@ -109,15 +109,21 @@ namespace Salter.Services
             if (s.Oids == null) s.Oids = OidMap.CreateDefault();
             if (string.IsNullOrWhiteSpace(s.Oids.Base)) s.Oids.Base = OidMap.DefaultBase;
             if (s.Oids.Entries == null) s.Oids.Entries = new List<OidEntry>();
+            // Dosyada hiç şablon yoksa (yeni ya da çok eski dosya) varsayılanlarla en güncel sürümdür
+            if (s.Oids.Entries.Count == 0) s.Oids.Version = OidMap.CurrentVersion;
             s.Oids.Entries = s.Oids.Entries.Where(e => e != null).GroupBy(e => e.Field).Select(g => g.First()).ToList();
             foreach (var def in OidMap.DefaultEntries())
                 if (!s.Oids.Entries.Any(e => e.Field == def.Field)) s.Oids.Entries.Add(def);
             foreach (var e in s.Oids.Entries)
             {
-                if (string.IsNullOrWhiteSpace(e.Template)) e.Template = OidMap.DefaultEntries().First(x => x.Field == e.Field).Template;
+                if (e.Template == null) e.Template = "";
+                // Boş şablon = okunmaz; yalnız durum şablonu (tablonun yedeği) boş bırakılamaz
+                if (e.Field == OidField.OutletStatus && string.IsNullOrWhiteSpace(e.Template))
+                    e.Template = OidMap.DefaultEntries().First(x => x.Field == e.Field).Template;
                 if (e.Scale == 0 || double.IsNaN(e.Scale) || double.IsInfinity(e.Scale)) e.Scale = 1;
             }
             s.Oids.Entries = s.Oids.Entries.OrderBy(e => e.Field).ToList();
+            if (s.Oids.Migrate()) Log.Info("OID haritası sürüm " + OidMap.CurrentVersion + " varsayılanlarına taşındı");
 
             // Durum tablosu: eski dosyalarda yok; eksik çıkışlar varsayılan tablodan tamamlanır
             if (s.Oids.StatusTable == null) s.Oids.StatusTable = new List<OutletOid>();

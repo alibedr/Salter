@@ -202,7 +202,7 @@ namespace Salter.ViewModels
             int chunk = ParseInt(ChunkSize, 1, 60, "İstek başına OID", errors);
             int detail = ParseInt(DetailPollMs, 500, 10000, "Detay yenileme", errors);
 
-            var map = new OidMap { Base = (Base ?? "").Trim() };
+            var map = new OidMap { Base = (Base ?? "").Trim(), Version = OidMap.CurrentVersion };
             foreach (var row in OidRows)
             {
                 double scale = ParseDouble(row.Scale, -1e9, 1e9, row.Label + " ölçeği", errors);

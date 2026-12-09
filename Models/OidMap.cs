@@ -73,12 +73,23 @@ namespace Salter.Models
     {
         public const string DefaultBase = "1.3.6.1.4.1.21317.1.3.2.2.2";
 
+        /// <summary>
+        /// Varsayılan haritanın sürümü. Eski sürümle kaydedilmiş ayarlar yüklenirken, kullanıcının değiştirmediği
+        /// (eski varsayılanla aynı kalan) şablonlar yeni varsayılana taşınır (<see cref="Migrate"/>).
+        /// 1: ilk liste (sütunlar bir kaymış). 2: cihazda doğrulanan dizilim (09.12.2026).
+        /// </summary>
+        public const int CurrentVersion = 2;
+
         public OidMap()
         {
             Base = DefaultBase;
             Entries = new List<OidEntry>();
             StatusTable = new List<OutletOid>();
         }
+
+        /// <summary>Haritanın hangi varsayılan sürümüne göre kaydedildiği (eski dosyalarda 0).</summary>
+        [XmlAttribute("Surum")]
+        public int Version { get; set; }
 
         public string Base { get; set; }
 
@@ -93,7 +104,7 @@ namespace Salter.Models
         /// <summary>ATEN PDU için başlangıç haritası (ürün sahibinin verdiği OID listesi; güç OID'indeki eksik nokta düzeltildi).</summary>
         public static OidMap CreateDefault()
         {
-            var map = new OidMap();
+            var map = new OidMap { Version = CurrentVersion };
             map.Entries.AddRange(DefaultEntries());
             map.StatusTable.AddRange(DefaultStatusTable());
             return map;
@@ -129,6 +140,11 @@ namespace Salter.Models
             return StatusTable == null ? null : StatusTable.FirstOrDefault(r => r.Outlet == outlet && !string.IsNullOrWhiteSpace(r.Template));
         }
 
+        /// <summary>
+        /// Cihazda doğrulanan çıkış tablosu ({taban}.2.1.1.X.n): 2 akım, 3 gerilim, 4 güç, 5 enerji, 6 bilinmiyor
+        /// (tamsayı), 7 güç faktörü. Çıkış adı bu tabloda yok: yeri bulunana kadar şablon boş (okunmaz, kartta
+        /// "Çıkış n" yazar).
+        /// </summary>
         public static IEnumerable<OidEntry> DefaultEntries()
         {
             yield return new OidEntry(OidField.PduName, "{taban}.1.2.0", 1);
@@ -136,13 +152,55 @@ namespace Salter.Models
             yield return new OidEntry(OidField.TotalVoltage, "{taban}.1.3.1.3.1", 1);
             yield return new OidEntry(OidField.TotalPower, "{taban}.1.3.1.4.1", 1);
             yield return new OidEntry(OidField.TotalEnergy, "{taban}.1.3.1.5.1", 1);
-            yield return new OidEntry(OidField.OutletName, "{taban}.2.1.1.2.{n}", 1);
-            yield return new OidEntry(OidField.OutletCurrent, "{taban}.2.1.1.3.{n}", 1);
-            yield return new OidEntry(OidField.OutletVoltage, "{taban}.2.1.1.4.{n}", 1);
-            yield return new OidEntry(OidField.OutletPower, "{taban}.2.1.1.5.{n}", 1);
+            yield return new OidEntry(OidField.OutletName, "", 1);
+            yield return new OidEntry(OidField.OutletCurrent, "{taban}.2.1.1.2.{n}", 1);
+            yield return new OidEntry(OidField.OutletVoltage, "{taban}.2.1.1.3.{n}", 1);
+            yield return new OidEntry(OidField.OutletPower, "{taban}.2.1.1.4.{n}", 1);
             yield return new OidEntry(OidField.OutletPowerFactor, "{taban}.2.1.1.7.{n}", 1);
-            yield return new OidEntry(OidField.OutletEnergy, "{taban}.2.10.1.2.{n}", 1);
+            yield return new OidEntry(OidField.OutletEnergy, "{taban}.2.1.1.5.{n}", 1);
             yield return new OidEntry(OidField.OutletStatus, "{taban}.2.{n+1}.0", 1);
+        }
+
+        /// <summary>Sürüm 1'in (ilk verilen listenin) varsayılan şablonları: taşıma için.</summary>
+        private static readonly Dictionary<OidField, string> Version1Templates = new Dictionary<OidField, string>
+        {
+            { OidField.OutletName, "{taban}.2.1.1.2.{n}" },
+            { OidField.OutletCurrent, "{taban}.2.1.1.3.{n}" },
+            { OidField.OutletVoltage, "{taban}.2.1.1.4.{n}" },
+            { OidField.OutletPower, "{taban}.2.1.1.5.{n}" },
+            { OidField.OutletEnergy, "{taban}.2.10.1.2.{n}" }
+        };
+
+        /// <summary>
+        /// Eski sürümle kaydedilmiş haritayı günceller: eski varsayılanla aynı kalan şablon yeni varsayılana geçer,
+        /// kullanıcının elle değiştirdiği şablon korunur. Değişiklik olduysa true.
+        /// </summary>
+        public bool Migrate()
+        {
+            if (Version >= CurrentVersion) return false;
+            bool changed = false;
+            if (Version < 2)
+            {
+                foreach (OidEntry entry in Entries)
+                {
+                    string old;
+                    if (!Version1Templates.TryGetValue(entry.Field, out old)) continue;
+                    if (string.Equals((entry.Template ?? "").Trim(), old, StringComparison.Ordinal))
+                    {
+                        entry.Template = DefaultEntries().First(e => e.Field == entry.Field).Template;
+                        changed = true;
+                    }
+                }
+            }
+            Version = CurrentVersion;
+            return changed;
+        }
+
+        /// <summary>Şablon boşsa değer okunmaz (ör. cihazda yeri bilinmeyen çıkış adı).</summary>
+        public bool IsDefined(OidField field, int outlet)
+        {
+            if (field == OidField.OutletStatus && StatusRow(outlet) != null) return true;
+            return !string.IsNullOrWhiteSpace(Get(field).Template);
         }
 
         public static bool IsOutletField(OidField field)
@@ -159,7 +217,7 @@ namespace Salter.Models
                 case OidField.TotalVoltage: return "Gerilim (V)";
                 case OidField.TotalPower: return "Toplam güç (W)";
                 case OidField.TotalEnergy: return "Toplam enerji (kWh)";
-                case OidField.OutletName: return "Çıkış adı";
+                case OidField.OutletName: return "Çıkış adı (boş = okunmaz)";
                 case OidField.OutletCurrent: return "Çıkış akımı (A)";
                 case OidField.OutletVoltage: return "Çıkış gerilimi (V)";
                 case OidField.OutletPower: return "Çıkış gücü (W)";
@@ -225,6 +283,7 @@ namespace Salter.Models
                 OidEntry entry = Get(field);
                 int sample = IsOutletField(field) ? 1 : 0;
                 Oid oid;
+                if (field != OidField.OutletStatus && string.IsNullOrWhiteSpace(entry.Template)) continue; // okunmaz
                 if (!Oid.TryParse(Expand(entry.Template ?? "", sample), out oid, out error))
                     problems.Add(FieldLabel(field) + ": " + error);
                 if (entry.Scale == 0 || double.IsNaN(entry.Scale)) problems.Add(FieldLabel(field) + ": ölçek 0 olamaz");
@@ -247,6 +306,7 @@ namespace Salter.Models
                     int last = IsOutletField(field) ? outletCount : 0;
                     for (int n = IsOutletField(field) ? 1 : 0; n <= last; n++)
                     {
+                        if (!IsDefined(field, n)) continue;
                         Oid oid = Resolve(field, n);
                         string label = FieldLabel(field) + (IsOutletField(field) ? " (çıkış " + n + ")" : "");
                         string other;
@@ -261,6 +321,7 @@ namespace Salter.Models
         public OidMap Clone()
         {
             var copy = new OidMap();
+            copy.Version = Version;
             copy.Base = Base;
             copy.Entries = Entries.Select(e => new OidEntry(e.Field, e.Template, e.Scale)).ToList();
             copy.StatusTable = (StatusTable ?? new List<OutletOid>()).Select(r => new OutletOid(r.Outlet, r.Template)).ToList();

@@ -12,5 +12,6 @@
 - Ölçümleri CSV'ye aktarma, simülatör (cihazsız deneme), dönen günlük dosyası
 
 - Çıkış durum / kontrol OID'leri sabit tablodan (9–16. çıkışlar .2.11.0–.2.18.0); Ayarlar'dan çıkış başına düzenlenebilir
+- Çıkış değerleri cihazda doğrulanan OID'lerden (akım .2, gerilim .3, güç .4, enerji .5, güç faktörü .7); eski ayarlar otomatik taşınır
 
-Gerçek cihazda doğrulanacaklar: değerlerin ölçeği, yeniden başlatma komut değeri.
+Gerçek cihazda doğrulanacaklar: çıkış adlarının OID'i, değerlerin ölçeği, yeniden başlatma komut değeri.

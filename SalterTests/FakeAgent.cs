@@ -37,6 +37,7 @@ namespace SalterTests
                 bool outletField = OidMap.IsOutletField(field);
                 for (int n = outletField ? 1 : 0; n <= (outletField ? AppSettings.OutletCount : 0); n++)
                 {
+                    if (!map.IsDefined(field, n)) continue;
                     SnmpValue v = value(field, n);
                     if (v != null) agent.Values[map.Resolve(field, n)] = v;
                 }

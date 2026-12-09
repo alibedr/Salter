@@ -56,10 +56,13 @@ namespace SalterTests
             Check.Equal(B + ".1.2.0", map.Resolve(OidField.PduName, 0).ToString(), "PDU adı");
             Check.Equal(B + ".1.3.1.2.1", map.Resolve(OidField.TotalCurrent, 0).ToString(), "toplam akım");
             Check.Equal(B + ".1.3.1.5.1", map.Resolve(OidField.TotalEnergy, 0).ToString(), "toplam enerji");
-            Check.Equal(B + ".2.1.1.2.7", map.Resolve(OidField.OutletName, 7).ToString(), "çıkış 7 adı");
-            Check.Equal(B + ".2.1.1.5.3", map.Resolve(OidField.OutletPower, 3).ToString(), "çıkış 3 gücü (eksik nokta düzeltildi)");
+            // Cihazda doğrulanan çıkış tablosu: 2 akım, 3 gerilim, 4 güç, 5 enerji, 7 güç faktörü
+            Check.Equal(B + ".2.1.1.2.7", map.Resolve(OidField.OutletCurrent, 7).ToString(), "çıkış 7 akımı");
+            Check.Equal(B + ".2.1.1.3.7", map.Resolve(OidField.OutletVoltage, 7).ToString(), "çıkış 7 gerilimi");
+            Check.Equal(B + ".2.1.1.4.3", map.Resolve(OidField.OutletPower, 3).ToString(), "çıkış 3 gücü");
+            Check.Equal(B + ".2.1.1.5.9", map.Resolve(OidField.OutletEnergy, 9).ToString(), "çıkış 9 enerjisi");
             Check.Equal(B + ".2.1.1.7.12", map.Resolve(OidField.OutletPowerFactor, 12).ToString(), "çıkış 12 güç faktörü");
-            Check.Equal(B + ".2.10.1.2.9", map.Resolve(OidField.OutletEnergy, 9).ToString(), "çıkış 9 enerjisi");
+            Check.True(!map.IsDefined(OidField.OutletName, 1), "çıkış adı yeri bilinmiyor: okunmaz");
             Check.Equal(B + ".2.2.0", map.Resolve(OidField.OutletStatus, 1).ToString(), "çıkış 1 durumu");
             Check.Equal(0, map.Validate(AppSettings.OutletCount).Count, "varsayılan harita geçerli");
         }
@@ -90,7 +93,7 @@ namespace SalterTests
             Check.True(map.Validate(16).Any(p => p.Contains("Çıkış gücü")), "geçersiz şablon bildirilmeli");
 
             map = OidMap.CreateDefault();
-            map.Entries.First(e => e.Field == OidField.OutletVoltage).Template = "{taban}.2.1.1.3.{n}"; // akım ile aynı
+            map.Entries.First(e => e.Field == OidField.OutletVoltage).Template = "{taban}.2.1.1.2.{n}"; // akım ile aynı
             Check.True(map.Validate(16).Any(p => p.Contains("Aynı OID")), "aynı OID'i iki değer okumamalı");
 
             map = OidMap.CreateDefault();
@@ -131,6 +134,7 @@ namespace SalterTests
         private static OidMap ScaledMap()
         {
             OidMap map = OidMap.CreateDefault();
+            map.Entries.First(e => e.Field == OidField.OutletName).Template = "{taban}.9.1.{n}"; // testte ad da okunsun
             foreach (var e in map.Entries)
             {
                 if (e.Field == OidField.TotalCurrent || e.Field == OidField.OutletCurrent || e.Field == OidField.OutletPowerFactor) e.Scale = 0.01;
@@ -158,6 +162,18 @@ namespace SalterTests
             Check.Near(0.97, s.Outlets[15].PowerFactor, 1e-9, "çıkış 16 PF");
             Check.Near(412.6, s.Outlets[0].Energy, 1e-9, "çıkış 1 enerji");
             Check.Equal(0, s.MissingValues, "eksik değer yok");
+        }
+
+        [Test]
+        public async Task Okuma_BosSablonluAlanIstenmez()
+        {
+            OidMap map = OidMap.CreateDefault(); // çıkış adı şablonu boş
+            var agent = FakeAgent.ForMap(map, (field, n) => field == OidField.PduName ? SnmpValue.FromString("PDU") : SnmpValue.FromString("1.00"));
+            var reader = new PduReader(agent, map, 16, 20);
+            PduSnapshot s = await reader.ReadAllAsync(FakeAgent.Target(SnmpVersion.V2c), CancellationToken.None);
+            Check.Null(s.Outlets[0].Name, "ad okunmadı");
+            Check.Equal(0, s.MissingValues, "boş şablon eksik sayılmaz");
+            Check.Equal(101, agent.Received.Sum(r => r.VarBinds.Count), "5 toplam + 16 × 6 OID istendi (ad yok)");
         }
 
         [Test]

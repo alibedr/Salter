@@ -91,7 +91,8 @@ namespace SalterTests
                 vm.ConnectCommand.Execute(null);
                 Pump(2500);
                 Check.True(vm.ConnectionText.StartsWith("Bağlı"), "simülatöre bağlanmalı, durum: " + vm.ConnectionText);
-                Check.Equal("Core-Switch-01", vm.Outlets[0].Name, "çıkış 1 adı okundu");
+                Check.Equal("Çıkış 1", vm.Outlets[0].Name, "ad OID'i boşken kartta numara yazar");
+                Check.True(vm.Outlets[1].Current.HasValue && vm.Outlets[1].Current.Value > 0.1, "çıkış 2 akımı okundu");
                 Check.Equal("PDU-SIMULATOR", vm.PduName, "PDU adı");
                 Check.True(vm.Outlets[0].IsLocked, "simülatörde çıkış 1 kilitli");
                 Check.Equal("{taban}.2.2.0", vm.Outlets[0].StatusOidShort, "kartta çıkış 1 OID'i");

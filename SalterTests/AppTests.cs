@@ -112,6 +112,36 @@ namespace SalterTests
         }
 
         [Test]
+        public void Ayar_EskiHaritaYeniDizilimeTasinir()
+        {
+            // 1.0 denemesinde kaydedilmiş (sürümsüz) dosya: çıkış sütunları ilk listedeki gibi bir kaymış
+            var s = new AppSettings();
+            s.Oids.Version = 0;
+            s.Oids.Entries.First(e => e.Field == OidField.OutletName).Template = "{taban}.2.1.1.2.{n}";
+            s.Oids.Entries.First(e => e.Field == OidField.OutletCurrent).Template = "{taban}.2.1.1.3.{n}";
+            s.Oids.Entries.First(e => e.Field == OidField.OutletVoltage).Template = "{taban}.2.1.1.4.{n}";
+            s.Oids.Entries.First(e => e.Field == OidField.OutletPower).Template = "{taban}.2.1.1.5.{n}";
+            s.Oids.Entries.First(e => e.Field == OidField.OutletEnergy).Template = "{taban}.2.10.1.2.{n}";
+            s.Oids.Entries.First(e => e.Field == OidField.OutletPowerFactor).Template = "{taban}.2.1.1.70.{n}"; // kullanıcı değiştirmiş
+            SettingsStore.Normalize(s);
+            Check.Equal(OidMap.CurrentVersion, s.Oids.Version, "sürüm güncellendi");
+            Check.Equal("", s.Oids.Get(OidField.OutletName).Template, "ad: okunmaz");
+            Check.Equal("{taban}.2.1.1.2.{n}", s.Oids.Get(OidField.OutletCurrent).Template, "akım .2");
+            Check.Equal("{taban}.2.1.1.3.{n}", s.Oids.Get(OidField.OutletVoltage).Template, "gerilim .3");
+            Check.Equal("{taban}.2.1.1.4.{n}", s.Oids.Get(OidField.OutletPower).Template, "güç .4");
+            Check.Equal("{taban}.2.1.1.5.{n}", s.Oids.Get(OidField.OutletEnergy).Template, "enerji .5");
+            Check.Equal("{taban}.2.1.1.70.{n}", s.Oids.Get(OidField.OutletPowerFactor).Template, "elle değiştirilen korunur");
+
+            // Kaydedip yeniden yükleyince tekrar taşınmaz
+            string path = TempFile("ayarlar.xml");
+            var store = new SettingsStore(path);
+            store.Save(s);
+            s.Oids.Entries.First(e => e.Field == OidField.OutletCurrent).Template = "{taban}.2.1.1.3.{n}";
+            store.Save(s);
+            Check.Equal("{taban}.2.1.1.3.{n}", store.Load().Oids.Get(OidField.OutletCurrent).Template, "yeni sürümde kullanıcının seçimi korunur");
+        }
+
+        [Test]
         public void Harita_KisaOidBicimi()
         {
             OidMap map = OidMap.CreateDefault();
@@ -164,7 +194,7 @@ namespace SalterTests
             string baseText = OidMap.DefaultBase;
 
             DiagnosticRow current = DiagnosticsViewModel.Describe(new VarBind(map.Resolve(OidField.OutletCurrent, 1), SnmpValue.FromInteger(142)), lookup, baseText, map);
-            Check.Equal("{taban}.2.1.1.3.1", current.Oid, "tabana göre kısa OID");
+            Check.Equal("{taban}.2.1.1.2.1", current.Oid, "tabana göre kısa OID");
             Check.Contains("1,42", current.Meaning, "ölçekli değer");
             Check.Contains("çıkış 1", current.Meaning, "hangi çıkış");
 

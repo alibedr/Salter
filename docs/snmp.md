@@ -26,11 +26,14 @@ Taban: `1.3.6.1.4.1.21317.1.3.2.2.2`.
 | Değer | Şablon | Not |
 |---|---|---|
 | PDU adı | `{taban}.1.2.0` | |
-| Toplam akım / gerilim / güç / enerji | `{taban}.1.3.1.2.1` … `.5.1` | |
-| Çıkış adı | `{taban}.2.1.1.2.{n}` | |
-| Çıkış akım / gerilim / güç | `{taban}.2.1.1.3.{n}` / `.4.{n}` / `.5.{n}` | Verilen listede güçte nokta eksikti (`5<n>`), düzeltildi |
-| Güç faktörü | `{taban}.2.1.1.7.{n}` | |
-| Çıkış enerjisi | `{taban}.2.10.1.2.{n}` | |
+| Toplam akım / gerilim / güç / enerji | `{taban}.1.3.1.2.1` … `.5.1` | Web arayüzüyle doğrulandı |
+| Çıkış akımı | `{taban}.2.1.1.2.{n}` | Cihazda doğrulandı (09.12.2026) |
+| Çıkış gerilimi | `{taban}.2.1.1.3.{n}` | Cihazda doğrulandı |
+| Çıkış gücü | `{taban}.2.1.1.4.{n}` | Cihazda doğrulandı |
+| Çıkış enerjisi | `{taban}.2.1.1.5.{n}` | Cihazda doğrulandı (ör. "36.2500" kWh) |
+| (bilinmiyor) | `{taban}.2.1.1.6.{n}` | Integer32 (ör. 18); okunmuyor |
+| Güç faktörü | `{taban}.2.1.1.7.{n}` | Cihazda doğrulandı |
+| Çıkış adı | boş (okunmaz) | Çıkış tablosunda yok; yeri bulununca eklenecek. Kartta "Çıkış n" yazar |
 | Durum / kontrol | Sabit tablo (`OidMap.StatusTable`), aşağıda | |
 
 ### Durum / kontrol OID tablosu
@@ -53,6 +56,16 @@ tablodan tamamlanır (`SettingsStore.Normalize`).
 
 Tabloda satırı olmayan bir çıkış için yedek olarak `OutletStatus` şablonu kullanılır.
 
+### İlk listedeki kayma ve harita sürümü
+
+İlk verilen listede çıkış sütunları bir kaymıştı (`.2` ad, `.3` akım, `.4` gerilim, `.5` güç, `.2.10.1.2` enerji).
+Cihazdaki WALK çıktısı ve web arayüzüyle karşılaştırma gerçek dizilimi gösterdi (yukarıdaki tablo). `OidMap.Version`
+(dosyada `Surum`) haritanın hangi varsayılana göre kaydedildiğini tutar: eski sürümle kaydedilmiş ayarlarda,
+kullanıcının değiştirmediği (eski varsayılanla aynı kalan) şablonlar yüklenirken yeni varsayılana taşınır; elle
+değiştirilenler korunur (`OidMap.Migrate`). Varsayılan harita değişirse `CurrentVersion` artırılır ve taşıma eklenir.
+
+Şablon boş bırakılan değer okunmaz ve "okunamadı" uyarısına sayılmaz (durum şablonu hariç).
+
 ## Ölçek
 
 Cihaz değeri metin (`"1.42"`, `"1,42"`, `"1.42 A"`) ya da tamsayı (`142`) döndürebilir. Metin doğrudan çözülür;
@@ -61,7 +74,7 @@ tamsayı ölçekle çarpılır (ör. akım için 0,01). Varsayılan ölçek 1'di
 
 ## Okuma (`PduReader`)
 
-- 5 toplam + 16 × 7 çıkış değeri = 117 OID, 20'lik gruplarla 6 GET isteği.
+- 5 toplam + 16 × 6 çıkış değeri (ad okunmuyor) = 101 OID, 20'lik gruplarla 6 GET isteği.
 - v2c: eksik değer yalnız kendi değişkeninde `noSuchInstance` döner → o alan "—".
 - v1: eksik bir OID tüm isteği `noSuchName` ile reddeder → o OID çıkarılıp istek yenilenir.
 - `tooBig` → grup ikiye bölünür.

@@ -41,11 +41,11 @@ namespace Salter.Services
             var clock = Stopwatch.StartNew();
             var snapshot = new PduSnapshot(_outletCount);
             var slots = new List<Slot>();
-            slots.Add(Text(OidField.PduName, 0, v => snapshot.Name = v));
-            slots.Add(Number(OidField.TotalCurrent, 0, v => snapshot.TotalCurrent = v));
-            slots.Add(Number(OidField.TotalVoltage, 0, v => snapshot.TotalVoltage = v));
-            slots.Add(Number(OidField.TotalPower, 0, v => snapshot.TotalPower = v));
-            slots.Add(Number(OidField.TotalEnergy, 0, v => snapshot.TotalEnergy = v));
+            Add(slots, Text(OidField.PduName, 0, v => snapshot.Name = v));
+            Add(slots, Number(OidField.TotalCurrent, 0, v => snapshot.TotalCurrent = v));
+            Add(slots, Number(OidField.TotalVoltage, 0, v => snapshot.TotalVoltage = v));
+            Add(slots, Number(OidField.TotalPower, 0, v => snapshot.TotalPower = v));
+            Add(slots, Number(OidField.TotalEnergy, 0, v => snapshot.TotalEnergy = v));
             foreach (OutletReading outlet in snapshot.Outlets) AddOutletSlots(outlet, slots);
 
             List<Slot> missing = await FillAsync(target, slots, cancellationToken).ConfigureAwait(false);
@@ -75,13 +75,19 @@ namespace Salter.Services
         private void AddOutletSlots(OutletReading outlet, List<Slot> slots)
         {
             int n = outlet.Number;
-            slots.Add(Text(OidField.OutletName, n, v => outlet.Name = v));
-            slots.Add(Status(n, v => outlet.StatusCode = v));
-            slots.Add(Number(OidField.OutletCurrent, n, v => outlet.Current = v));
-            slots.Add(Number(OidField.OutletVoltage, n, v => outlet.Voltage = v));
-            slots.Add(Number(OidField.OutletPower, n, v => outlet.Power = v));
-            slots.Add(Number(OidField.OutletPowerFactor, n, v => outlet.PowerFactor = v));
-            slots.Add(Number(OidField.OutletEnergy, n, v => outlet.Energy = v));
+            Add(slots, Text(OidField.OutletName, n, v => outlet.Name = v));
+            Add(slots, Status(n, v => outlet.StatusCode = v));
+            Add(slots, Number(OidField.OutletCurrent, n, v => outlet.Current = v));
+            Add(slots, Number(OidField.OutletVoltage, n, v => outlet.Voltage = v));
+            Add(slots, Number(OidField.OutletPower, n, v => outlet.Power = v));
+            Add(slots, Number(OidField.OutletPowerFactor, n, v => outlet.PowerFactor = v));
+            Add(slots, Number(OidField.OutletEnergy, n, v => outlet.Energy = v));
+        }
+
+        /// <summary>Şablonu boş (okunmayan) alanın yuvası null gelir, listeye eklenmez.</summary>
+        private static void Add(List<Slot> slots, Slot slot)
+        {
+            if (slot != null) slots.Add(slot);
         }
 
         /// <summary>Tüm yuvaları gruplar halinde okur; okunamayan yuvaları döndürür.</summary>
@@ -170,6 +176,7 @@ namespace Salter.Services
 
         private Slot Number(OidField field, int outlet, Action<double?> set)
         {
+            if (!_map.IsDefined(field, outlet)) return null;
             double scale = _map.ScaleOf(field);
             return new Slot(_map.Resolve(field, outlet), outlet, value =>
             {
@@ -182,6 +189,7 @@ namespace Salter.Services
 
         private Slot Text(OidField field, int outlet, Action<string> set)
         {
+            if (!_map.IsDefined(field, outlet)) return null;
             return new Slot(_map.Resolve(field, outlet), outlet, value =>
             {
                 string text = value.Text;
