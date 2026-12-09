@@ -1,0 +1,28 @@
+# Kararlar
+
+Bir karara ters düşen bir değişiklik önermeden önce nedenini okuyun ve neyin değiştiğini açıklayın.
+
+## Teknik
+
+| # | Karar | Neden | Reddedilen | Kaynak |
+|---|---|---|---|---|
+| D1 | .NET Framework 4.6.1 + WPF, dış paket yok, kurulum yok | Vision'daki gibi: kapalı ağda klasörden çalışsın, Windows 10/11'de ek kurulum gerekmesin; exe ~250 KB | .NET 8 + NuGet paketleri (ilk istem; tek dosya exe ~70 MB) | Oturum kararı 09.12.2026 |
+| D2 | Kendi SNMP v1/v2c istemcisi | D1; ihtiyaç GET / GETNEXT / SET ile sınırlı; testle güvence altında | SharpSnmpLib, SNMPSharpNet | Oturum kararı 09.12.2026 |
+| D3 | Tüm işlemler aynı, ayarlanabilir SNMP sürümüyle (varsayılan v2c) | Eski uygulamada okuma v1, yazma v2 idi; v2c'de eksik değer isteği düşürmez | Eski karışık düzen | İlk istem |
+| D4 | OID'ler, ölçekler ve kontrol değerleri ayarlarda | Verilen OID listesi elle yazılmıştı; cihazda deneme yanılmayla düzeltilecek, yeniden derleme gerekmesin | Kodda sabit OID | Oturum kararı 09.12.2026 |
+| D5 | Tanılama sayfası (GET / GETNEXT / WALK / SET) | `snmpwalk` çıktısı alınamıyor; cihazın yanıtları uygulama içinden görülsün | Dış araç zorunluluğu | Oturum kararı 09.12.2026 |
+| D6 | 20'lik gruplu GET, çıkış bazında hata yalıtımı | 117 OID tek pakette cihaz sınırına takılabilir; bir değer tüm panoyu boşaltmasın | Tek dev GET; OID başına istek | Mimari |
+| D7 | Ayarlar XML (`%APPDATA%\Salter\ayarlar.xml`), community DPAPI ile şifreli | Program Files yazılamaz; yazma community'si bir paroladır | `appsettings.json` exe yanında; düz metin | Mimari |
+| D8 | Kendi test koşucusu, arayüz duman testi + ekran görüntüleri | Vision ile aynı düzen; Linux'taki geliştirici arayüzü derlemeden görebilsin | Test çatısı paketi | Oturum kararı 09.12.2026 |
+
+## Ürün ve arayüz
+
+| # | Karar | Neden |
+|---|---|---|
+| P1 | Çıkış detayı ayrı pencere değil, sağdan açılan panel | Çok pencere ve kapanma sorunu kalmaz; pano görünür kalır |
+| P2 | Kapatma ve yeniden başlatma onaylı, odak Vazgeç'te | Yanlış tıklama bir sunucuyu kapatmasın |
+| P3 | Kartta toggle anahtarı yerine Aç / Kapat düğmesi | Anahtar yanlışlıkla çevrilebilir; düğme + onay daha güvenli |
+| P4 | Kilitli çıkışlar (cihaz başına) | Çekirdek switch, güvenlik duvarı gibi çıkışlar arayüzden kapatılamasın |
+| P5 | Yeniden başlatma değeri doğrulanana kadar 0 (düğme kapalı) | SET için yalnız 1 / 2 değerleri biliniyor |
+| P6 | Koyu tema varsayılan, açık tema düğmesi | İlk istem |
+| P7 | Arayüz dili Türkçe; çoklu dil şimdilik yok | Ürün sahibi kararı 09.12.2026 |
