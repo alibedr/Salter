@@ -166,6 +166,46 @@ namespace SalterTests
             Check.Equal(OidMap.DefaultBase + "0.1", map.ShortForm(Oid.Parse(OidMap.DefaultBase + "0.1")), "benzer önek kısaltılmaz");
         }
 
+        [Test]
+        public void Cihaz_SonBaglantiMetni()
+        {
+            var d = new DeviceSettings { Name = "Rack A", Ip = "10.0.0.1" };
+            var row = new DeviceRowViewModel(d, r => { }, r => { });
+            row.Refresh(false, ConnectionState.Disconnected);
+            Check.Equal("Henüz denenmedi", row.StatusText, "hiç denenmedi");
+            d.LastStatus = "ok";
+            d.LastTime = DateTime.Today.AddHours(10).AddMinutes(36);
+            row.Refresh(false, ConnectionState.Disconnected);
+            Check.Equal("Bağlandı · bugün 10:36", row.StatusText, "bugün");
+            Check.Equal(StatusTone.On, row.StatusTone, "yeşil");
+            d.LastStatus = "bad";
+            d.LastTime = DateTime.Today.AddDays(-1).AddHours(17).AddMinutes(12);
+            row.Refresh(false, ConnectionState.Disconnected);
+            Check.Equal("Ulaşılamadı · dün 17:12", row.StatusText, "dün");
+            Check.Equal(StatusTone.Bad, row.StatusTone, "kırmızı");
+            row.Refresh(true, ConnectionState.Connected);
+            Check.Equal("Bağlı · şu an açık", row.StatusText, "açık cihaz");
+            Check.True(!row.ConnectCommand.CanExecute(null), "açık cihaza yeniden bağlan kapalı");
+            Check.Contains("kilit yok", row.Detail, "kilit sayısı");
+        }
+
+        [Test]
+        public void Cihaz_BaglantiAyarlariKopyalanir()
+        {
+            var d = new DeviceSettings { Name = "A", Ip = "10.0.0.1", Port = 1161, Version = SnmpVersion.V1, Community = "yazma", TimeoutMs = 3000 };
+            d.LockedOutlets.Add(1);
+            d.LastStatus = "ok";
+            DeviceSettings c = d.CloneConnection("B", "10.0.0.2");
+            Check.Equal("B", c.Name, "ad");
+            Check.Equal("10.0.0.2", c.Ip, "IP");
+            Check.Equal(1161, c.Port, "port");
+            Check.Equal(SnmpVersion.V1, c.Version, "sürüm");
+            Check.Equal("yazma", c.Community, "community");
+            Check.Equal(3000, c.TimeoutMs, "zaman aşımı");
+            Check.Equal(0, c.LockedOutlets.Count, "kilitler kopyalanmaz");
+            Check.Null(c.LastStatus, "geçmiş kopyalanmaz");
+        }
+
         // ------------------------------------------------------------------ IP
 
         [Test]

@@ -1,3 +1,4 @@
+using System;
 using System.Collections.Generic;
 using System.Xml.Serialization;
 using Salter.Snmp;
@@ -77,6 +78,28 @@ namespace Salter.Models
         public int TimeoutMs { get; set; }
         public int Retries { get; set; }
         public int PollMs { get; set; }
+
+        /// <summary>Son bağlantı denemesinin sonucu: "ok", "bad" ya da null (hiç denenmedi). Cihaz listesinde gösterilir.</summary>
+        public string LastStatus { get; set; }
+
+        /// <summary>Son bağlantı denemesinin zamanı (LastStatus null ise anlamsız).</summary>
+        public DateTime LastTime { get; set; }
+
+        /// <summary>Bağlantı ayarları aynı, adı / IP'si / kilitleri farklı yeni bir cihaz için kopya.</summary>
+        public DeviceSettings CloneConnection(string name, string ip)
+        {
+            return new DeviceSettings
+            {
+                Name = name,
+                Ip = ip,
+                Port = Port,
+                Version = Version,
+                TimeoutMs = TimeoutMs,
+                Retries = Retries,
+                PollMs = PollMs,
+                Community = Community
+            };
+        }
 
         /// <summary>Arayüzden açılıp kapatılamayan çıkış numaraları (kritik cihazlar).</summary>
         public List<int> LockedOutlets { get; set; }

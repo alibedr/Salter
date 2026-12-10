@@ -3,8 +3,9 @@
              xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
              xmlns:v="clr-namespace:Salter.Views">
     <DockPanel>
-        <!-- ============================================================ Kaydet çubuğu -->
-        <Border DockPanel.Dock="Bottom" Background="{DynamicResource PanelBrush}" BorderBrush="{DynamicResource LineBrush}" BorderThickness="0,1,0,0" Padding="24,12">
+        <!-- ============================================================ Ortak Kaydet çubuğu (OID haritası ve Genel) -->
+        <Border DockPanel.Dock="Bottom" Background="{DynamicResource PanelBrush}" BorderBrush="{DynamicResource LineBrush}" BorderThickness="0,1,0,0" Padding="24,12"
+                Visibility="{Binding ShowGlobalSave, Converter={StaticResource BoolToVis}}">
             <DockPanel>
                 <StackPanel DockPanel.Dock="Right" Orientation="Horizontal">
                     <Button Style="{StaticResource SecondaryButton}" Command="{Binding RevertCommand}">
@@ -21,270 +22,450 @@
                     </Button>
                 </StackPanel>
                 <TextBlock Style="{StaticResource MutedText}" VerticalAlignment="Center" TextTrimming="CharacterEllipsis">
-                    <Run Text="Ayar dosyası:" /> <Run Text="{Binding SettingsFile, Mode=OneWay}" FontFamily="{StaticResource MonoFont}" />
+                    <Run Text="OID haritası ve genel ayarlar tüm cihazlar için ortaktır · Ayar dosyası:" /> <Run Text="{Binding SettingsFile, Mode=OneWay}" FontFamily="{StaticResource MonoFont}" />
                 </TextBlock>
             </DockPanel>
         </Border>
 
-        <ScrollViewer VerticalScrollBarVisibility="Auto" HorizontalScrollBarVisibility="Disabled" Focusable="False">
-            <StackPanel Margin="24" MaxWidth="1120" HorizontalAlignment="Left">
+        <!-- ============================================================ Sekmeler -->
+        <Border DockPanel.Dock="Top" Style="{StaticResource SegmentGroup}" HorizontalAlignment="Left" Margin="24,24,24,0">
+            <StackPanel Orientation="Horizontal">
+                <RadioButton Content="Cihazlar" GroupName="SettingsTab" Style="{StaticResource SegmentRadio}" Height="32" Padding="16,0" IsChecked="{Binding IsDevicesTab, Mode=TwoWay}" />
+                <RadioButton Content="OID haritası" GroupName="SettingsTab" Style="{StaticResource SegmentRadio}" Height="32" Padding="16,0" IsChecked="{Binding IsOidsTab, Mode=TwoWay}" />
+                <RadioButton Content="Genel" GroupName="SettingsTab" Style="{StaticResource SegmentRadio}" Height="32" Padding="16,0" IsChecked="{Binding IsGeneralTab, Mode=TwoWay}" />
+            </StackPanel>
+        </Border>
 
-                <!-- Doğrulama hataları -->
-                <Border Background="{DynamicResource BadBgBrush}" CornerRadius="12" Padding="16,12" Margin="0,0,0,20" TextElement.Foreground="{DynamicResource BadBrush}"
-                        Visibility="{Binding HasErrors, Converter={StaticResource BoolToVis}}">
-                    <DockPanel>
-                        <v:Icon DockPanel.Dock="Left" Data="{StaticResource IcAlert}" Size="18" VerticalAlignment="Top" Margin="0,1,12,0" />
+        <Grid>
+            <!-- ======================================================== Cihazlar -->
+            <ScrollViewer VerticalScrollBarVisibility="Auto" HorizontalScrollBarVisibility="Disabled" Focusable="False"
+                          Visibility="{Binding IsDevicesTab, Converter={StaticResource BoolToVis}}">
+                <Grid Margin="24,20,24,24" MaxWidth="1600">
+                    <Grid.ColumnDefinitions>
+                        <ColumnDefinition Width="*" MinWidth="440" />
+                        <ColumnDefinition Width="24" />
+                        <ColumnDefinition Width="440" />
+                    </Grid.ColumnDefinitions>
+
+                    <!-- Cihaz listesi -->
+                    <ContentControl Style="{StaticResource Card}" Padding="0" VerticalAlignment="Top">
+                        <StackPanel>
+                            <Border BorderBrush="{DynamicResource LineBrush}" BorderThickness="0,0,0,1" Padding="20,16">
+                                <DockPanel>
+                                    <Button DockPanel.Dock="Right" Style="{StaticResource PrimaryButton}" Command="{Binding NewDeviceCommand}" VerticalAlignment="Center">
+                                        <StackPanel Orientation="Horizontal">
+                                            <v:Icon Data="{StaticResource IcPlus}" Size="15" Margin="0,0,8,0" StrokeThickness="2.2" />
+                                            <TextBlock Text="Cihaz ekle" VerticalAlignment="Center" />
+                                        </StackPanel>
+                                    </Button>
+                                    <StackPanel>
+                                        <TextBlock Text="{Binding RowsTitle}" Style="{StaticResource SectionTitle}" />
+                                        <TextBlock Text="Bir satıra tıklayınca ayarları sağda açılır." Style="{StaticResource MutedText}" Margin="0,4,0,0" />
+                                    </StackPanel>
+                                </DockPanel>
+                            </Border>
+                            <Border Background="{DynamicResource Card2Brush}" BorderBrush="{DynamicResource LineBrush}" BorderThickness="0,0,0,1" Padding="20,9">
+                                <Grid TextElement.FontSize="12" TextElement.FontWeight="SemiBold" TextElement.Foreground="{DynamicResource MutedBrush}">
+                                    <Grid.ColumnDefinitions>
+                                        <ColumnDefinition Width="38*" />
+                                        <ColumnDefinition Width="18*" />
+                                        <ColumnDefinition Width="22*" />
+                                        <ColumnDefinition Width="Auto" MinWidth="120" />
+                                    </Grid.ColumnDefinitions>
+                                    <TextBlock Text="Cihaz" />
+                                    <TextBlock Grid.Column="1" Text="IP adresi" />
+                                    <TextBlock Grid.Column="2" Text="Son bağlantı" />
+                                </Grid>
+                            </Border>
+                            <ListBox ItemsSource="{Binding Rows}" SelectedItem="{Binding SelectedRow, Mode=TwoWay}" Background="Transparent" BorderThickness="0" Padding="0"
+                                     ScrollViewer.HorizontalScrollBarVisibility="Disabled" ScrollViewer.VerticalScrollBarVisibility="Disabled"
+                                     AutomationProperties.Name="Cihaz listesi">
+                                <ListBox.ItemContainerStyle>
+                                    <Style TargetType="ListBoxItem">
+                                        <Setter Property="Foreground" Value="{DynamicResource TextBrush}" />
+                                        <Setter Property="FocusVisualStyle" Value="{StaticResource FocusRing}" />
+                                        <Setter Property="Cursor" Value="Hand" />
+                                        <Setter Property="Template">
+                                            <Setter.Value>
+                                                <ControlTemplate TargetType="ListBoxItem">
+                                                    <Grid>
+                                                        <Border x:Name="Bd" Background="Transparent" BorderBrush="{DynamicResource LineBrush}" BorderThickness="0,0,0,1" Padding="20,10">
+                                                            <ContentPresenter />
+                                                        </Border>
+                                                        <Border x:Name="Bar" Width="3" HorizontalAlignment="Left" Background="{DynamicResource AccentBrush}" Visibility="Collapsed" />
+                                                    </Grid>
+                                                    <ControlTemplate.Triggers>
+                                                        <Trigger Property="IsMouseOver" Value="True">
+                                                            <Setter TargetName="Bd" Property="Background" Value="{DynamicResource Card2Brush}" />
+                                                        </Trigger>
+                                                        <Trigger Property="IsSelected" Value="True">
+                                                            <Setter TargetName="Bd" Property="Background" Value="{DynamicResource AccentBgBrush}" />
+                                                            <Setter TargetName="Bar" Property="Visibility" Value="Visible" />
+                                                        </Trigger>
+                                                    </ControlTemplate.Triggers>
+                                                </ControlTemplate>
+                                            </Setter.Value>
+                                        </Setter>
+                                    </Style>
+                                </ListBox.ItemContainerStyle>
+                                <ListBox.ItemTemplate>
+                                    <DataTemplate>
+                                        <Grid>
+                                            <Grid.ColumnDefinitions>
+                                                <ColumnDefinition Width="38*" />
+                                                <ColumnDefinition Width="18*" />
+                                                <ColumnDefinition Width="22*" />
+                                                <ColumnDefinition Width="Auto" MinWidth="120" />
+                                            </Grid.ColumnDefinitions>
+                                            <StackPanel VerticalAlignment="Center" Margin="0,0,12,0">
+                                                <StackPanel Orientation="Horizontal">
+                                                    <TextBlock Text="{Binding Name}" FontSize="14" FontWeight="SemiBold" TextTrimming="CharacterEllipsis" />
+                                                    <Border Height="20" Padding="8,0" Margin="8,0,0,0" CornerRadius="10" VerticalAlignment="Center"
+                                                            Background="{DynamicResource AccentBgBrush}" TextElement.Foreground="{DynamicResource AccentBrush}"
+                                                            Visibility="{Binding IsActive, Converter={StaticResource BoolToVis}}">
+                                                        <TextBlock Text="açık" FontSize="11" FontWeight="SemiBold" VerticalAlignment="Center" />
+                                                    </Border>
+                                                </StackPanel>
+                                                <TextBlock Text="{Binding Detail}" Style="{StaticResource MutedText}" Margin="0,3,0,0" />
+                                            </StackPanel>
+                                            <TextBlock Grid.Column="1" Text="{Binding Ip}" VerticalAlignment="Center" FontSize="13" TextTrimming="CharacterEllipsis" Margin="0,0,12,0" />
+                                            <Border Grid.Column="2" Style="{StaticResource Chip}" Tag="{Binding StatusTone}" Background="Transparent" Padding="0"
+                                                    HorizontalAlignment="Left" Margin="0,0,12,0">
+                                                <StackPanel Orientation="Horizontal">
+                                                    <Ellipse Style="{StaticResource ChipDot}" />
+                                                    <TextBlock Text="{Binding StatusText}" VerticalAlignment="Center" TextTrimming="CharacterEllipsis" />
+                                                </StackPanel>
+                                            </Border>
+                                            <StackPanel Grid.Column="3" Orientation="Horizontal" HorizontalAlignment="Right" VerticalAlignment="Center">
+                                                <Button Style="{StaticResource SecondaryButton}" Height="32" Padding="12,0" FontSize="12" Content="{Binding ConnectText}"
+                                                        Command="{Binding ConnectCommand}" AutomationProperties.Name="{Binding Name, StringFormat='{}{0} cihazına bağlan'}" />
+                                                <Button Style="{StaticResource GhostButton}" Width="32" Height="32" Padding="0" Margin="6,0,0,0" Command="{Binding RemoveCommand}"
+                                                        ToolTip="Cihazı sil" AutomationProperties.Name="{Binding Name, StringFormat='{}{0} cihazını sil'}"
+                                                        Foreground="{DynamicResource MutedBrush}">
+                                                    <v:Icon Data="{StaticResource IcTrash}" Size="15" />
+                                                </Button>
+                                            </StackPanel>
+                                        </Grid>
+                                    </DataTemplate>
+                                </ListBox.ItemTemplate>
+                            </ListBox>
+                        </StackPanel>
+                    </ContentControl>
+
+                    <!-- Seçili / yeni cihazın formu -->
+                    <ContentControl Grid.Column="2" Style="{StaticResource Card}" Padding="20" VerticalAlignment="Top">
+                        <StackPanel>
+                            <TextBlock Text="{Binding FormModeLabel}" FontSize="12" FontWeight="SemiBold">
+                                <TextBlock.Style>
+                                    <Style TargetType="TextBlock">
+                                        <Setter Property="Foreground" Value="{DynamicResource AccentBrush}" />
+                                        <Style.Triggers>
+                                            <DataTrigger Binding="{Binding IsNewDevice}" Value="True">
+                                                <Setter Property="Foreground" Value="{DynamicResource WarnBrush}" />
+                                            </DataTrigger>
+                                        </Style.Triggers>
+                                    </Style>
+                                </TextBlock.Style>
+                            </TextBlock>
+                            <TextBlock Text="{Binding FormTitle}" FontSize="18" FontWeight="SemiBold" Margin="0,4,0,0" TextTrimming="CharacterEllipsis" />
+
+                            <Border Background="{DynamicResource BadBgBrush}" CornerRadius="10" Padding="12,10" Margin="0,14,0,0" TextElement.Foreground="{DynamicResource BadBrush}"
+                                    Visibility="{Binding HasDeviceErrors, Converter={StaticResource BoolToVis}}">
+                                <TextBlock Text="{Binding DeviceErrors}" TextWrapping="Wrap" FontSize="13" LineHeight="19" />
+                            </Border>
+
+                            <Grid Margin="0,16,0,0">
+                                <Grid.ColumnDefinitions>
+                                    <ColumnDefinition Width="*" />
+                                    <ColumnDefinition Width="16" />
+                                    <ColumnDefinition Width="*" />
+                                </Grid.ColumnDefinitions>
+                                <Grid.RowDefinitions>
+                                    <RowDefinition Height="Auto" />
+                                    <RowDefinition Height="14" />
+                                    <RowDefinition Height="Auto" />
+                                </Grid.RowDefinitions>
+                                <StackPanel>
+                                    <TextBlock Text="Ad" Style="{StaticResource FieldLabel}" />
+                                    <TextBox Style="{StaticResource Input}" Text="{Binding Name, UpdateSourceTrigger=PropertyChanged}" AutomationProperties.Name="Cihaz adı" />
+                                </StackPanel>
+                                <StackPanel Grid.Column="2">
+                                    <TextBlock Text="IP adresi" Style="{StaticResource FieldLabel}" />
+                                    <TextBox Style="{StaticResource Input}" Text="{Binding Ip, UpdateSourceTrigger=PropertyChanged}" AutomationProperties.Name="IP adresi" />
+                                </StackPanel>
+                                <StackPanel Grid.Row="2">
+                                    <TextBlock Text="Community" Style="{StaticResource FieldLabel}" />
+                                    <PasswordBox Style="{StaticResource PasswordInput}" v:Ui.BoundPassword="{Binding Community, Mode=TwoWay}"
+                                                 AutomationProperties.Name="Community adı" ToolTip="Okuma ve yazma (aç / kapat) için kullanılır; dosyada şifreli saklanır" />
+                                </StackPanel>
+                                <StackPanel Grid.Row="2" Grid.Column="2">
+                                    <TextBlock Text="SNMP sürümü" Style="{StaticResource FieldLabel}" />
+                                    <Border Style="{StaticResource SegmentGroup}" HorizontalAlignment="Left">
+                                        <StackPanel Orientation="Horizontal">
+                                            <RadioButton Content="v2c" GroupName="DeviceVer" Style="{StaticResource SegmentRadio}" IsChecked="{Binding IsV2c, Mode=TwoWay}" />
+                                            <RadioButton Content="v1" GroupName="DeviceVer" Style="{StaticResource SegmentRadio}" IsChecked="{Binding IsV1, Mode=TwoWay}" />
+                                        </StackPanel>
+                                    </Border>
+                                </StackPanel>
+                            </Grid>
+
+                            <Border Background="{DynamicResource Card2Brush}" CornerRadius="10" Padding="12,10" Margin="0,16,0,0">
+                                <DockPanel>
+                                    <Button DockPanel.Dock="Left" Style="{StaticResource SecondaryButton}" Height="34" Padding="12,0" Content="Bağlantıyı test et"
+                                            Command="{Binding TestCommand}" Background="{DynamicResource CardBrush}" VerticalAlignment="Top" />
+                                    <Border Style="{StaticResource Chip}" Tag="{Binding TestTone}" Background="Transparent" Height="Auto" MinHeight="34" Padding="0" Margin="12,0,0,0">
+                                        <TextBlock Text="{Binding TestText}" TextWrapping="Wrap" FontWeight="Normal" FontSize="13" VerticalAlignment="Center" />
+                                    </Border>
+                                </DockPanel>
+                            </Border>
+
+                            <ToggleButton x:Name="Advanced" Margin="0,16,0,0" Cursor="Hand" FocusVisualStyle="{StaticResource FocusRing}">
+                                <ToggleButton.Template>
+                                    <ControlTemplate TargetType="ToggleButton">
+                                        <Border x:Name="Bd" BorderBrush="{DynamicResource LineBrush}" BorderThickness="1" CornerRadius="10" Padding="14,11" Background="Transparent">
+                                            <DockPanel>
+                                                <v:Icon x:Name="Chevron" DockPanel.Dock="Left" Data="{StaticResource IcChevronRight}" Size="14" Margin="0,0,8,0"
+                                                        Foreground="{DynamicResource MutedBrush}" RenderTransformOrigin="0.5,0.5" />
+                                                <ContentPresenter VerticalAlignment="Center" />
+                                            </DockPanel>
+                                        </Border>
+                                        <ControlTemplate.Triggers>
+                                            <Trigger Property="IsChecked" Value="True">
+                                                <Setter TargetName="Chevron" Property="RenderTransform">
+                                                    <Setter.Value>
+                                                        <RotateTransform Angle="90" />
+                                                    </Setter.Value>
+                                                </Setter>
+                                            </Trigger>
+                                            <Trigger Property="IsMouseOver" Value="True">
+                                                <Setter TargetName="Bd" Property="Background" Value="{DynamicResource Card2Brush}" />
+                                            </Trigger>
+                                        </ControlTemplate.Triggers>
+                                    </ControlTemplate>
+                                </ToggleButton.Template>
+                                <TextBlock Text="{Binding AdvancedSummary}" FontSize="13" FontWeight="SemiBold" Foreground="{DynamicResource TextBrush}" TextTrimming="CharacterEllipsis" />
+                            </ToggleButton>
+                            <Grid Margin="0,12,0,0" Visibility="{Binding IsChecked, ElementName=Advanced, Converter={StaticResource BoolToVis}}">
+                                <Grid.ColumnDefinitions>
+                                    <ColumnDefinition Width="*" />
+                                    <ColumnDefinition Width="10" />
+                                    <ColumnDefinition Width="*" />
+                                    <ColumnDefinition Width="10" />
+                                    <ColumnDefinition Width="*" />
+                                    <ColumnDefinition Width="10" />
+                                    <ColumnDefinition Width="*" />
+                                </Grid.ColumnDefinitions>
+                                <StackPanel>
+                                    <TextBlock Text="UDP port" Style="{StaticResource FieldLabel}" />
+                                    <TextBox Style="{StaticResource Input}" Height="34" Text="{Binding Port, UpdateSourceTrigger=PropertyChanged}" AutomationProperties.Name="UDP port" />
+                                </StackPanel>
+                                <StackPanel Grid.Column="2">
+                                    <TextBlock Text="Zaman aşımı" Style="{StaticResource FieldLabel}" />
+                                    <TextBox Style="{StaticResource Input}" Height="34" Text="{Binding TimeoutMs, UpdateSourceTrigger=PropertyChanged}" AutomationProperties.Name="Zaman aşımı (ms)" />
+                                </StackPanel>
+                                <StackPanel Grid.Column="4">
+                                    <TextBlock Text="Tekrar" Style="{StaticResource FieldLabel}" />
+                                    <TextBox Style="{StaticResource Input}" Height="34" Text="{Binding Retries, UpdateSourceTrigger=PropertyChanged}" AutomationProperties.Name="Tekrar sayısı" />
+                                </StackPanel>
+                                <StackPanel Grid.Column="6">
+                                    <TextBlock Text="Yoklama (ms)" Style="{StaticResource FieldLabel}" />
+                                    <TextBox Style="{StaticResource Input}" Height="34" Text="{Binding PollMs, UpdateSourceTrigger=PropertyChanged}" AutomationProperties.Name="Yoklama aralığı (ms)" />
+                                </StackPanel>
+                            </Grid>
+
+                            <DockPanel Margin="0,18,0,10">
+                                <TextBlock DockPanel.Dock="Right" Text="Kilitli çıkış arayüzden açılıp kapatılamaz" Style="{StaticResource MutedText}" VerticalAlignment="Bottom" />
+                                <TextBlock Text="Kilitli çıkışlar" FontSize="13" FontWeight="SemiBold" />
+                            </DockPanel>
+                            <ItemsControl ItemsSource="{Binding Locks}" Focusable="False" IsTabStop="False">
+                                <ItemsControl.ItemsPanel>
+                                    <ItemsPanelTemplate>
+                                        <UniformGrid Columns="2" />
+                                    </ItemsPanelTemplate>
+                                </ItemsControl.ItemsPanel>
+                                <ItemsControl.ItemTemplate>
+                                    <DataTemplate>
+                                        <CheckBox Style="{StaticResource Check}" IsChecked="{Binding IsLocked, Mode=TwoWay}" Margin="0,4,12,4">
+                                            <TextBlock TextTrimming="CharacterEllipsis">
+                                                <Run Text="{Binding Label, Mode=OneWay}" Foreground="{DynamicResource MutedBrush}" /> <Run Text="{Binding Name, Mode=OneWay}" />
+                                            </TextBlock>
+                                        </CheckBox>
+                                    </DataTemplate>
+                                </ItemsControl.ItemTemplate>
+                            </ItemsControl>
+
+                            <Border Height="1" Background="{DynamicResource LineBrush}" Margin="0,16,0,16" />
+                            <StackPanel Orientation="Horizontal" HorizontalAlignment="Right">
+                                <Button Style="{StaticResource SecondaryButton}" Height="40" Padding="16,0" Content="Vazgeç" Command="{Binding CancelDeviceCommand}" />
+                                <Button Style="{StaticResource PrimaryButton}" Height="40" Padding="18,0" Margin="8,0,0,0" MinWidth="96" Content="{Binding SaveDeviceText}"
+                                        Command="{Binding SaveDeviceCommand}" />
+                            </StackPanel>
+                        </StackPanel>
+                    </ContentControl>
+                </Grid>
+            </ScrollViewer>
+
+            <!-- ======================================================== OID haritası -->
+            <ScrollViewer VerticalScrollBarVisibility="Auto" HorizontalScrollBarVisibility="Disabled" Focusable="False"
+                          Visibility="{Binding IsOidsTab, Converter={StaticResource BoolToVis}}">
+                <StackPanel Margin="24,20,24,24" MaxWidth="1120" HorizontalAlignment="Left">
+                    <Border Background="{DynamicResource BadBgBrush}" CornerRadius="12" Padding="16,12" Margin="0,0,0,20" TextElement.Foreground="{DynamicResource BadBrush}"
+                            Visibility="{Binding HasErrors, Converter={StaticResource BoolToVis}}">
                         <StackPanel>
                             <TextBlock Text="Ayarlar kaydedilmedi" FontWeight="SemiBold" />
                             <TextBlock Text="{Binding Errors}" TextWrapping="Wrap" FontSize="13" LineHeight="20" Margin="0,4,0,0" />
                         </StackPanel>
-                    </DockPanel>
-                </Border>
+                    </Border>
 
-                <!-- ======================================================== Cihaz -->
-                <ContentControl Style="{StaticResource Card}" Padding="20">
-                    <StackPanel>
-                        <DockPanel>
-                            <StackPanel DockPanel.Dock="Right" Orientation="Horizontal">
-                                <Button Style="{StaticResource SecondaryButton}" Height="34" Padding="12,0" Command="{Binding AddDeviceCommand}">
-                                    <StackPanel Orientation="Horizontal">
-                                        <v:Icon Data="{StaticResource IcPlus}" Size="15" Margin="0,0,8,0" />
-                                        <TextBlock Text="Yeni cihaz" VerticalAlignment="Center" />
-                                    </StackPanel>
-                                </Button>
-                                <Button Style="{StaticResource SecondaryButton}" Height="34" Padding="12,0" Margin="8,0,0,0" Command="{Binding RemoveDeviceCommand}">
-                                    <StackPanel Orientation="Horizontal">
-                                        <v:Icon Data="{StaticResource IcTrash}" Size="15" Margin="0,0,8,0" />
-                                        <TextBlock Text="Cihazı sil" VerticalAlignment="Center" />
-                                    </StackPanel>
-                                </Button>
-                            </StackPanel>
-                            <StackPanel>
-                                <TextBlock Text="Cihaz" Style="{StaticResource SectionTitle}" />
-                                <TextBlock Text="Üst çubukta seçili cihazın bağlantı ayarları. Başka cihaz için üstteki listeden seçin."
-                                           Style="{StaticResource MutedText}" FontSize="13" Margin="0,4,0,0" TextWrapping="Wrap" />
-                            </StackPanel>
-                        </DockPanel>
-
-                        <Grid Margin="0,18,0,0">
-                            <Grid.ColumnDefinitions>
-                                <ColumnDefinition Width="*" />
-                                <ColumnDefinition Width="16" />
-                                <ColumnDefinition Width="*" />
-                                <ColumnDefinition Width="16" />
-                                <ColumnDefinition Width="*" />
-                                <ColumnDefinition Width="16" />
-                                <ColumnDefinition Width="*" />
-                            </Grid.ColumnDefinitions>
-                            <Grid.RowDefinitions>
-                                <RowDefinition Height="Auto" />
-                                <RowDefinition Height="16" />
-                                <RowDefinition Height="Auto" />
-                            </Grid.RowDefinitions>
-
-                            <StackPanel Grid.Column="0">
-                                <TextBlock Text="Ad" Style="{StaticResource FieldLabel}" />
-                                <TextBox Style="{StaticResource Input}" Text="{Binding Name, UpdateSourceTrigger=PropertyChanged}" AutomationProperties.Name="Cihaz adı" />
-                            </StackPanel>
-                            <StackPanel Grid.Column="2">
-                                <TextBlock Text="IP adresi" Style="{StaticResource FieldLabel}" />
-                                <TextBox Style="{StaticResource Input}" Text="{Binding Ip, UpdateSourceTrigger=PropertyChanged}" AutomationProperties.Name="IP adresi" />
-                            </StackPanel>
-                            <StackPanel Grid.Column="4">
-                                <TextBlock Text="Community" Style="{StaticResource FieldLabel}" />
-                                <PasswordBox Style="{StaticResource PasswordInput}" v:Ui.BoundPassword="{Binding Community, Mode=TwoWay}"
-                                             AutomationProperties.Name="Community adı" ToolTip="Okuma ve yazma (aç / kapat) için kullanılır; dosyada şifreli saklanır" />
-                            </StackPanel>
-                            <StackPanel Grid.Column="6">
-                                <TextBlock Text="SNMP sürümü" Style="{StaticResource FieldLabel}" />
-                                <Border Style="{StaticResource SegmentGroup}" HorizontalAlignment="Left">
-                                    <StackPanel Orientation="Horizontal">
-                                        <RadioButton Content="v2c" GroupName="Ver" Style="{StaticResource SegmentRadio}" IsChecked="{Binding IsV2c, Mode=TwoWay}" />
-                                        <RadioButton Content="v1" GroupName="Ver" Style="{StaticResource SegmentRadio}" IsChecked="{Binding IsV1, Mode=TwoWay}" />
-                                    </StackPanel>
-                                </Border>
-                            </StackPanel>
-
-                            <StackPanel Grid.Row="2" Grid.Column="0">
-                                <TextBlock Text="UDP port" Style="{StaticResource FieldLabel}" />
-                                <TextBox Style="{StaticResource Input}" Text="{Binding Port, UpdateSourceTrigger=PropertyChanged}" AutomationProperties.Name="UDP port" />
-                            </StackPanel>
-                            <StackPanel Grid.Row="2" Grid.Column="2">
-                                <TextBlock Text="Zaman aşımı (ms)" Style="{StaticResource FieldLabel}" />
-                                <TextBox Style="{StaticResource Input}" Text="{Binding TimeoutMs, UpdateSourceTrigger=PropertyChanged}" AutomationProperties.Name="Zaman aşımı" />
-                            </StackPanel>
-                            <StackPanel Grid.Row="2" Grid.Column="4">
-                                <TextBlock Text="Tekrar sayısı" Style="{StaticResource FieldLabel}" />
-                                <TextBox Style="{StaticResource Input}" Text="{Binding Retries, UpdateSourceTrigger=PropertyChanged}" AutomationProperties.Name="Tekrar sayısı" />
-                            </StackPanel>
-                            <StackPanel Grid.Row="2" Grid.Column="6">
-                                <TextBlock Text="Yoklama aralığı (ms)" Style="{StaticResource FieldLabel}" />
-                                <TextBox Style="{StaticResource Input}" Text="{Binding PollMs, UpdateSourceTrigger=PropertyChanged}" AutomationProperties.Name="Yoklama aralığı" />
-                            </StackPanel>
-                        </Grid>
-                    </StackPanel>
-                </ContentControl>
-
-                <!-- ======================================================== Kilitler -->
-                <ContentControl Style="{StaticResource Card}" Padding="20" Margin="0,20,0,0">
-                    <StackPanel>
-                        <TextBlock Text="Kilitli çıkışlar" Style="{StaticResource SectionTitle}" />
-                        <TextBlock Text="Kilitli çıkışlar arayüzden açılıp kapatılamaz (ör. çekirdek switch, güvenlik duvarı)."
-                                   Style="{StaticResource MutedText}" FontSize="13" Margin="0,4,0,14" TextWrapping="Wrap" />
-                        <ItemsControl ItemsSource="{Binding Locks}" Focusable="False" IsTabStop="False">
-                            <ItemsControl.ItemsPanel>
-                                <ItemsPanelTemplate>
-                                    <UniformGrid Columns="8" />
-                                </ItemsPanelTemplate>
-                            </ItemsControl.ItemsPanel>
-                            <ItemsControl.ItemTemplate>
-                                <DataTemplate>
-                                    <CheckBox Style="{StaticResource Check}" IsChecked="{Binding IsLocked, Mode=TwoWay}" Margin="0,6">
-                                        <TextBlock><Run Text="Çıkış" /> <Run Text="{Binding Label, Mode=OneWay}" /></TextBlock>
-                                    </CheckBox>
-                                </DataTemplate>
-                            </ItemsControl.ItemTemplate>
-                        </ItemsControl>
-                    </StackPanel>
-                </ContentControl>
-
-                <!-- ======================================================== OID haritası -->
-                <ContentControl Style="{StaticResource Card}" Padding="20" Margin="0,20,0,0">
-                    <StackPanel>
-                        <DockPanel>
-                            <Button DockPanel.Dock="Right" Style="{StaticResource SecondaryButton}" Height="34" Padding="12,0" Content="Varsayılanlara dön"
-                                    Command="{Binding DefaultOidsCommand}" VerticalAlignment="Top" />
-                            <StackPanel>
-                                <TextBlock Text="OID haritası" Style="{StaticResource SectionTitle}" />
-                                <TextBlock Style="{StaticResource MutedText}" FontSize="13" Margin="0,4,0,0" TextWrapping="Wrap" LineHeight="19"
-                                           Text="Şablonlarda {taban} ve {n} (çıkış numarası) kullanılabilir. Ölçek: cihaz 142 döndürüp 1,42 A kastediyorsa 0,01 yazın. Değerleri Tanılama sayfasında WALK ile kontrol edin." />
-                            </StackPanel>
-                        </DockPanel>
-
-                        <TextBlock Text="Taban OID" Style="{StaticResource FieldLabel}" Margin="0,18,0,6" />
-                        <TextBox Style="{StaticResource MonoInput}" Height="38" Text="{Binding Base, UpdateSourceTrigger=PropertyChanged}" AutomationProperties.Name="Taban OID" />
-
-                        <Grid Margin="0,18,0,8" TextElement.FontSize="12" TextElement.FontWeight="SemiBold" TextElement.Foreground="{DynamicResource MutedBrush}">
-                            <Grid.ColumnDefinitions>
-                                <ColumnDefinition Width="200" />
-                                <ColumnDefinition Width="*" />
-                                <ColumnDefinition Width="110" />
-                            </Grid.ColumnDefinitions>
-                            <TextBlock Text="Değer" />
-                            <TextBlock Grid.Column="1" Text="OID şablonu" />
-                            <TextBlock Grid.Column="2" Text="Ölçek" Margin="12,0,0,0" />
-                        </Grid>
-                        <ItemsControl ItemsSource="{Binding OidRows}" Focusable="False" IsTabStop="False">
-                            <ItemsControl.ItemTemplate>
-                                <DataTemplate>
-                                    <Grid Margin="0,0,0,8">
-                                        <Grid.ColumnDefinitions>
-                                            <ColumnDefinition Width="200" />
-                                            <ColumnDefinition Width="*" />
-                                            <ColumnDefinition Width="110" />
-                                        </Grid.ColumnDefinitions>
-                                        <TextBlock Text="{Binding Label}" VerticalAlignment="Center" FontSize="13" />
-                                        <TextBox Grid.Column="1" Style="{StaticResource MonoInput}" Text="{Binding Template, UpdateSourceTrigger=PropertyChanged}"
-                                                 AutomationProperties.Name="{Binding Label}" />
-                                        <TextBox Grid.Column="2" Style="{StaticResource MonoInput}" Margin="12,0,0,0" Text="{Binding Scale, UpdateSourceTrigger=PropertyChanged}"
-                                                 AutomationProperties.Name="Ölçek" />
-                                    </Grid>
-                                </DataTemplate>
-                            </ItemsControl.ItemTemplate>
-                        </ItemsControl>
-
-                        <TextBlock Text="Durum / kontrol OID'leri (çıkış başına)" FontSize="14" FontWeight="SemiBold" Margin="0,18,0,0" />
-                        <TextBlock Style="{StaticResource MutedText}" FontSize="13" Margin="0,4,0,12" TextWrapping="Wrap" LineHeight="19"
-                                   Text="Okuma ve aç / kapat bu OID'lerle yapılır. Cihaz {taban}.2.10 dalını enerji tablosuna ayırdığı için numaralandırma 10'u atlar: 9. çıkış .2.11.0, 16. çıkış .2.18.0." />
-                        <ItemsControl ItemsSource="{Binding StatusRows}" Focusable="False" IsTabStop="False">
-                            <ItemsControl.ItemsPanel>
-                                <ItemsPanelTemplate>
-                                    <UniformGrid Columns="2" />
-                                </ItemsPanelTemplate>
-                            </ItemsControl.ItemsPanel>
-                            <ItemsControl.ItemTemplate>
-                                <DataTemplate>
-                                    <Grid Margin="0,0,16,8">
-                                        <Grid.ColumnDefinitions>
-                                            <ColumnDefinition Width="80" />
-                                            <ColumnDefinition Width="*" />
-                                        </Grid.ColumnDefinitions>
-                                        <TextBlock Text="{Binding Label}" VerticalAlignment="Center" FontSize="13" />
-                                        <TextBox Grid.Column="1" Style="{StaticResource MonoInput}" Text="{Binding Template, UpdateSourceTrigger=PropertyChanged}"
-                                                 AutomationProperties.Name="{Binding Label}" />
-                                    </Grid>
-                                </DataTemplate>
-                            </ItemsControl.ItemTemplate>
-                        </ItemsControl>
-                    </StackPanel>
-                </ContentControl>
-
-                <!-- ======================================================== Kontrol ve uyarılar -->
-                <ContentControl Style="{StaticResource Card}" Padding="20" Margin="0,20,0,0">
-                    <StackPanel>
-                        <TextBlock Text="Kontrol değerleri ve uyarılar" Style="{StaticResource SectionTitle}" />
-                        <TextBlock Text="Durum OID'ine yazılan değerler. Yeniden başlatma değeri cihazda doğrulanana kadar 0 kalsın (düğme kapalı olur)."
-                                   Style="{StaticResource MutedText}" FontSize="13" Margin="0,4,0,0" TextWrapping="Wrap" />
-                        <Grid Margin="0,18,0,0">
-                            <Grid.ColumnDefinitions>
-                                <ColumnDefinition Width="*" />
-                                <ColumnDefinition Width="16" />
-                                <ColumnDefinition Width="*" />
-                                <ColumnDefinition Width="16" />
-                                <ColumnDefinition Width="*" />
-                            </Grid.ColumnDefinitions>
-                            <Grid.RowDefinitions>
-                                <RowDefinition Height="Auto" />
-                                <RowDefinition Height="16" />
-                                <RowDefinition Height="Auto" />
-                            </Grid.RowDefinitions>
-                            <StackPanel Grid.Column="0">
-                                <TextBlock Text="Açma değeri" Style="{StaticResource FieldLabel}" />
-                                <TextBox Style="{StaticResource Input}" Text="{Binding OnValue, UpdateSourceTrigger=PropertyChanged}" AutomationProperties.Name="Açma değeri" />
-                            </StackPanel>
-                            <StackPanel Grid.Column="2">
-                                <TextBlock Text="Kapatma değeri" Style="{StaticResource FieldLabel}" />
-                                <TextBox Style="{StaticResource Input}" Text="{Binding OffValue, UpdateSourceTrigger=PropertyChanged}" AutomationProperties.Name="Kapatma değeri" />
-                            </StackPanel>
-                            <StackPanel Grid.Column="4">
-                                <TextBlock Text="Yeniden başlatma değeri (0 = kapalı)" Style="{StaticResource FieldLabel}" />
-                                <TextBox Style="{StaticResource Input}" Text="{Binding RebootValue, UpdateSourceTrigger=PropertyChanged}" AutomationProperties.Name="Yeniden başlatma değeri" />
-                            </StackPanel>
-                            <StackPanel Grid.Row="2" Grid.Column="0">
-                                <TextBlock Text="Toplam akım uyarı eşiği (A)" Style="{StaticResource FieldLabel}" />
-                                <TextBox Style="{StaticResource Input}" Text="{Binding WarnCurrent, UpdateSourceTrigger=PropertyChanged}" AutomationProperties.Name="Akım uyarı eşiği" />
-                            </StackPanel>
-                            <StackPanel Grid.Row="2" Grid.Column="2">
-                                <TextBlock Text="İstek başına en çok OID" Style="{StaticResource FieldLabel}" />
-                                <TextBox Style="{StaticResource Input}" Text="{Binding ChunkSize, UpdateSourceTrigger=PropertyChanged}" AutomationProperties.Name="İstek başına OID" />
-                            </StackPanel>
-                            <StackPanel Grid.Row="2" Grid.Column="4">
-                                <TextBlock Text="Detay paneli yenileme (ms)" Style="{StaticResource FieldLabel}" />
-                                <TextBox Style="{StaticResource Input}" Text="{Binding DetailPollMs, UpdateSourceTrigger=PropertyChanged}" AutomationProperties.Name="Detay yenileme" />
-                            </StackPanel>
-                        </Grid>
-                    </StackPanel>
-                </ContentControl>
-
-                <!-- ======================================================== Günlük -->
-                <ContentControl Style="{StaticResource Card}" Padding="20" Margin="0,20,0,0">
-                    <DockPanel>
-                        <Button DockPanel.Dock="Right" Style="{StaticResource SecondaryButton}" Height="34" Padding="12,0" Command="{Binding OpenLogFolderCommand}" VerticalAlignment="Center">
-                            <StackPanel Orientation="Horizontal">
-                                <v:Icon Data="{StaticResource IcFolder}" Size="15" Margin="0,0,8,0" />
-                                <TextBlock Text="Klasörü aç" VerticalAlignment="Center" />
-                            </StackPanel>
-                        </Button>
+                    <ContentControl Style="{StaticResource Card}" Padding="20">
                         <StackPanel>
-                            <TextBlock Text="Günlük" Style="{StaticResource SectionTitle}" />
-                            <TextBlock Style="{StaticResource MutedText}" FontSize="13" Margin="0,4,0,0" TextWrapping="Wrap">
-                                <Run Text="Bağlantı, komut ve hata kayıtları (1 MB'da döner, son 5 dosya):" />
-                                <Run Text="{Binding LogFolder, Mode=OneWay}" FontFamily="{StaticResource MonoFont}" />
-                            </TextBlock>
+                            <DockPanel>
+                                <Button DockPanel.Dock="Right" Style="{StaticResource SecondaryButton}" Height="34" Padding="12,0" Content="Varsayılanlara dön"
+                                        Command="{Binding DefaultOidsCommand}" VerticalAlignment="Top" />
+                                <StackPanel>
+                                    <TextBlock Text="OID haritası" Style="{StaticResource SectionTitle}" />
+                                    <TextBlock Style="{StaticResource MutedText}" FontSize="13" Margin="0,4,0,0" TextWrapping="Wrap" LineHeight="19"
+                                               Text="Tüm cihazlar için ortak. Şablonlarda {taban} ve {n} (çıkış numarası) kullanılabilir; boş şablon okunmaz. Değerleri Tanılama sayfasında WALK ile kontrol edin." />
+                                </StackPanel>
+                            </DockPanel>
+
+                            <TextBlock Text="Taban OID" Style="{StaticResource FieldLabel}" Margin="0,18,0,6" />
+                            <TextBox Style="{StaticResource MonoInput}" Height="38" Text="{Binding Base, UpdateSourceTrigger=PropertyChanged}" AutomationProperties.Name="Taban OID" />
+
+                            <Grid Margin="0,18,0,8" TextElement.FontSize="12" TextElement.FontWeight="SemiBold" TextElement.Foreground="{DynamicResource MutedBrush}">
+                                <Grid.ColumnDefinitions>
+                                    <ColumnDefinition Width="200" />
+                                    <ColumnDefinition Width="*" />
+                                    <ColumnDefinition Width="110" />
+                                </Grid.ColumnDefinitions>
+                                <TextBlock Text="Değer" />
+                                <TextBlock Grid.Column="1" Text="OID şablonu" />
+                                <TextBlock Grid.Column="2" Text="Ölçek" Margin="12,0,0,0" />
+                            </Grid>
+                            <ItemsControl ItemsSource="{Binding OidRows}" Focusable="False" IsTabStop="False">
+                                <ItemsControl.ItemTemplate>
+                                    <DataTemplate>
+                                        <Grid Margin="0,0,0,8">
+                                            <Grid.ColumnDefinitions>
+                                                <ColumnDefinition Width="200" />
+                                                <ColumnDefinition Width="*" />
+                                                <ColumnDefinition Width="110" />
+                                            </Grid.ColumnDefinitions>
+                                            <TextBlock Text="{Binding Label}" VerticalAlignment="Center" FontSize="13" />
+                                            <TextBox Grid.Column="1" Style="{StaticResource MonoInput}" Text="{Binding Template, UpdateSourceTrigger=PropertyChanged}"
+                                                     AutomationProperties.Name="{Binding Label}" />
+                                            <TextBox Grid.Column="2" Style="{StaticResource MonoInput}" Margin="12,0,0,0" Text="{Binding Scale, UpdateSourceTrigger=PropertyChanged}"
+                                                     AutomationProperties.Name="Ölçek" />
+                                        </Grid>
+                                    </DataTemplate>
+                                </ItemsControl.ItemTemplate>
+                            </ItemsControl>
+
+                            <TextBlock Text="Durum / kontrol OID'leri (çıkış başına)" FontSize="14" FontWeight="SemiBold" Margin="0,18,0,0" />
+                            <TextBlock Style="{StaticResource MutedText}" FontSize="13" Margin="0,4,0,12" TextWrapping="Wrap" LineHeight="19"
+                                       Text="Okuma ve aç / kapat bu OID'lerle yapılır. Cihaz {taban}.2.10 dalını çıkış adlarına ayırdığı için numaralandırma 10'u atlar: 9. çıkış .2.11.0, 16. çıkış .2.18.0." />
+                            <ItemsControl ItemsSource="{Binding StatusRows}" Focusable="False" IsTabStop="False">
+                                <ItemsControl.ItemsPanel>
+                                    <ItemsPanelTemplate>
+                                        <UniformGrid Columns="2" />
+                                    </ItemsPanelTemplate>
+                                </ItemsControl.ItemsPanel>
+                                <ItemsControl.ItemTemplate>
+                                    <DataTemplate>
+                                        <Grid Margin="0,0,16,8">
+                                            <Grid.ColumnDefinitions>
+                                                <ColumnDefinition Width="80" />
+                                                <ColumnDefinition Width="*" />
+                                            </Grid.ColumnDefinitions>
+                                            <TextBlock Text="{Binding Label}" VerticalAlignment="Center" FontSize="13" />
+                                            <TextBox Grid.Column="1" Style="{StaticResource MonoInput}" Text="{Binding Template, UpdateSourceTrigger=PropertyChanged}"
+                                                     AutomationProperties.Name="{Binding Label}" />
+                                        </Grid>
+                                    </DataTemplate>
+                                </ItemsControl.ItemTemplate>
+                            </ItemsControl>
                         </StackPanel>
-                    </DockPanel>
-                </ContentControl>
-            </StackPanel>
-        </ScrollViewer>
+                    </ContentControl>
+                </StackPanel>
+            </ScrollViewer>
+
+            <!-- ======================================================== Genel -->
+            <ScrollViewer VerticalScrollBarVisibility="Auto" HorizontalScrollBarVisibility="Disabled" Focusable="False"
+                          Visibility="{Binding IsGeneralTab, Converter={StaticResource BoolToVis}}">
+                <StackPanel Margin="24,20,24,24" MaxWidth="1120" HorizontalAlignment="Left">
+                    <Border Background="{DynamicResource BadBgBrush}" CornerRadius="12" Padding="16,12" Margin="0,0,0,20" TextElement.Foreground="{DynamicResource BadBrush}"
+                            Visibility="{Binding HasErrors, Converter={StaticResource BoolToVis}}">
+                        <StackPanel>
+                            <TextBlock Text="Ayarlar kaydedilmedi" FontWeight="SemiBold" />
+                            <TextBlock Text="{Binding Errors}" TextWrapping="Wrap" FontSize="13" LineHeight="20" Margin="0,4,0,0" />
+                        </StackPanel>
+                    </Border>
+
+                    <ContentControl Style="{StaticResource Card}" Padding="20">
+                        <StackPanel>
+                            <TextBlock Text="Kontrol değerleri ve uyarılar" Style="{StaticResource SectionTitle}" />
+                            <TextBlock Text="Durum OID'ine yazılan değerler. Yeniden başlatma değeri cihazda doğrulanana kadar 0 kalsın (düğme kapalı olur)."
+                                       Style="{StaticResource MutedText}" FontSize="13" Margin="0,4,0,0" TextWrapping="Wrap" />
+                            <Grid Margin="0,18,0,0">
+                                <Grid.ColumnDefinitions>
+                                    <ColumnDefinition Width="*" />
+                                    <ColumnDefinition Width="16" />
+                                    <ColumnDefinition Width="*" />
+                                    <ColumnDefinition Width="16" />
+                                    <ColumnDefinition Width="*" />
+                                </Grid.ColumnDefinitions>
+                                <Grid.RowDefinitions>
+                                    <RowDefinition Height="Auto" />
+                                    <RowDefinition Height="16" />
+                                    <RowDefinition Height="Auto" />
+                                </Grid.RowDefinitions>
+                                <StackPanel Grid.Column="0">
+                                    <TextBlock Text="Açma değeri" Style="{StaticResource FieldLabel}" />
+                                    <TextBox Style="{StaticResource Input}" Text="{Binding OnValue, UpdateSourceTrigger=PropertyChanged}" AutomationProperties.Name="Açma değeri" />
+                                </StackPanel>
+                                <StackPanel Grid.Column="2">
+                                    <TextBlock Text="Kapatma değeri" Style="{StaticResource FieldLabel}" />
+                                    <TextBox Style="{StaticResource Input}" Text="{Binding OffValue, UpdateSourceTrigger=PropertyChanged}" AutomationProperties.Name="Kapatma değeri" />
+                                </StackPanel>
+                                <StackPanel Grid.Column="4">
+                                    <TextBlock Text="Yeniden başlatma değeri (0 = kapalı)" Style="{StaticResource FieldLabel}" />
+                                    <TextBox Style="{StaticResource Input}" Text="{Binding RebootValue, UpdateSourceTrigger=PropertyChanged}" AutomationProperties.Name="Yeniden başlatma değeri" />
+                                </StackPanel>
+                                <StackPanel Grid.Row="2" Grid.Column="0">
+                                    <TextBlock Text="Toplam akım uyarı eşiği (A)" Style="{StaticResource FieldLabel}" />
+                                    <TextBox Style="{StaticResource Input}" Text="{Binding WarnCurrent, UpdateSourceTrigger=PropertyChanged}" AutomationProperties.Name="Akım uyarı eşiği" />
+                                </StackPanel>
+                                <StackPanel Grid.Row="2" Grid.Column="2">
+                                    <TextBlock Text="İstek başına en çok OID" Style="{StaticResource FieldLabel}" />
+                                    <TextBox Style="{StaticResource Input}" Text="{Binding ChunkSize, UpdateSourceTrigger=PropertyChanged}" AutomationProperties.Name="İstek başına OID" />
+                                </StackPanel>
+                                <StackPanel Grid.Row="2" Grid.Column="4">
+                                    <TextBlock Text="Detay paneli yenileme (ms)" Style="{StaticResource FieldLabel}" />
+                                    <TextBox Style="{StaticResource Input}" Text="{Binding DetailPollMs, UpdateSourceTrigger=PropertyChanged}" AutomationProperties.Name="Detay yenileme" />
+                                </StackPanel>
+                            </Grid>
+                        </StackPanel>
+                    </ContentControl>
+
+                    <ContentControl Style="{StaticResource Card}" Padding="20" Margin="0,20,0,0">
+                        <DockPanel>
+                            <Button DockPanel.Dock="Right" Style="{StaticResource SecondaryButton}" Height="34" Padding="12,0" Command="{Binding OpenLogFolderCommand}" VerticalAlignment="Center">
+                                <StackPanel Orientation="Horizontal">
+                                    <v:Icon Data="{StaticResource IcFolder}" Size="15" Margin="0,0,8,0" />
+                                    <TextBlock Text="Klasörü aç" VerticalAlignment="Center" />
+                                </StackPanel>
+                            </Button>
+                            <StackPanel>
+                                <TextBlock Text="Günlük" Style="{StaticResource SectionTitle}" />
+                                <TextBlock Style="{StaticResource MutedText}" FontSize="13" Margin="0,4,0,0" TextWrapping="Wrap">
+                                    <Run Text="Bağlantı, komut ve hata kayıtları (1 MB'da döner, son 5 dosya):" />
+                                    <Run Text="{Binding LogFolder, Mode=OneWay}" FontFamily="{StaticResource MonoFont}" />
+                                </TextBlock>
+                            </StackPanel>
+                        </DockPanel>
+                    </ContentControl>
+                </StackPanel>
+            </ScrollViewer>
+        </Grid>
     </DockPanel>
 </UserControl>

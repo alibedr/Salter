@@ -87,7 +87,12 @@ namespace Salter.ViewModels
         private string _confirmTitle;
         private string _confirmMessage;
         private string _confirmYesText;
+        private string _confirmNoText;
+        private string _confirmAltText;
+        private bool _confirmIsDanger = true;
         private Func<Task> _confirmAction;
+        private Func<Task> _confirmNoAction;
+        private Func<Task> _confirmAltAction;
 
         public MainViewModel(AppSettings settings, SettingsStore store)
         {
@@ -112,7 +117,8 @@ namespace Salter.ViewModels
             CloseDetailCommand = new RelayCommand(CloseDetail);
             CloseOverlayCommand = new RelayCommand(CloseOverlay);
             ConfirmYesCommand = new AsyncCommand(ConfirmYesAsync);
-            ConfirmNoCommand = new RelayCommand(() => IsConfirmOpen = false);
+            ConfirmNoCommand = new AsyncCommand(() => CloseConfirmAsync(_confirmNoAction));
+            ConfirmAltCommand = new AsyncCommand(() => CloseConfirmAsync(_confirmAltAction));
             AsyncCommand.ErrorHandler = message => ShowToast(message, true);
 
             Diagnostics = new DiagnosticsViewModel(this);
@@ -165,15 +171,71 @@ namespace Salter.ViewModels
         {
             ApplyDeviceToOutlets();
             Raise("FooterProtocolText", "FooterTimeoutText", "LastUpdateText", "LoadText");
-            if (reconnect && IsActive) Connect();
+            if (reconnect && IsActive) ConnectNow();
         }
 
-        internal void RefreshDeviceList(DeviceItem select)
+        /// <summary>
+        /// Cihaz listesini ayarlardan yeniler. Var olan satırlar korunur; açık cihaz değişmediyse bağlantıya dokunulmaz.
+        /// <paramref name="select"/> null ise mevcut seçim (yoksa ilk cihaz) kalır.
+        /// </summary>
+        internal void RefreshDeviceList(DeviceSettings select)
         {
+            var existing = Devices.ToList();
+            DeviceItem current = _selectedDevice;
             Devices.Clear();
-            foreach (var d in _settings.Devices) Devices.Add(new DeviceItem(d));
-            DeviceItem match = select == null ? null : Devices.FirstOrDefault(d => d.Settings == select.Settings);
-            SelectDevice(match ?? Devices[0]);
+            foreach (var d in _settings.Devices) Devices.Add(existing.FirstOrDefault(x => x.Settings == d) ?? new DeviceItem(d));
+            DeviceSettings wanted = select ?? (current == null ? null : current.Settings);
+            DeviceItem match = wanted == null ? null : Devices.FirstOrDefault(x => x.Settings == wanted);
+            match = match ?? Devices.FirstOrDefault();
+            if (match == null) return;
+            if (match != current) SelectDevice(match);
+            else Raise("SelectedDevice");
+        }
+
+        internal ConnectionState State { get { return _state; } }
+
+        /// <summary>Cihaz listesinden "Bağlan": o cihazı seçer ve bağlanır.</summary>
+        internal void ConnectDevice(DeviceSettings device)
+        {
+            DeviceItem item = Devices.FirstOrDefault(x => x.Settings == device);
+            if (item == null) return;
+            if (item != _selectedDevice) SelectDevice(item);
+            if (!IsActive) ConnectNow();
+        }
+
+        /// <summary>Yeni cihazı ayarlara ekler ve kaydeder (açık cihaz değişmez).</summary>
+        internal void AddDevice(DeviceSettings device)
+        {
+            _settings.Devices.Add(device);
+            SaveSettings();
+            RefreshDeviceList(null);
+        }
+
+        /// <summary>Cihazı siler; açık cihazsa bağlantı kesilir ve ilk cihaza geçilir.</summary>
+        internal void RemoveDevice(DeviceSettings device)
+        {
+            if (_settings.Devices.Count <= 1 || !_settings.Devices.Contains(device)) return;
+            bool wasOpen = _selectedDevice != null && _selectedDevice.Settings == device;
+            if (wasOpen) Disconnect(true);
+            _settings.Devices.Remove(device);
+            _settings.LastDevice = 0;
+            SaveSettings();
+            RefreshDeviceList(wasOpen ? _settings.Devices[0] : null);
+            Log.Info("Cihaz silindi: " + device.Name + " (" + device.Ip + ")");
+        }
+
+        /// <summary>Cihazın ayarları değişti: kaydet, listeyi yenile; açık cihazsa yeni ayarlarla yeniden bağlan.</summary>
+        internal void OnDeviceEdited(DeviceSettings device)
+        {
+            SaveSettings();
+            RefreshDeviceList(null);
+            if (_selectedDevice != null && _selectedDevice.Settings == device)
+            {
+                IpText = device.Ip;
+                IpError = null;
+                OnSettingsChanged(true);
+                Raise("PduInfoText");
+            }
         }
 
         // ---------------------------------------------------------------- üst çubuk
@@ -202,8 +264,8 @@ namespace Salter.ViewModels
             ApplyDeviceToOutlets();
             ResetReadings();
             Raise("SelectedDevice", "FooterProtocolText", "FooterTimeoutText", "PduInfoText");
-            SettingsPage.Load();
-            if (wasActive) Connect();
+            SettingsPage.RefreshRows();
+            if (wasActive) ConnectNow();
         }
 
 
@@ -494,24 +556,47 @@ namespace Salter.ViewModels
         public string ConfirmTitle { get { return _confirmTitle; } }
         public string ConfirmMessage { get { return _confirmMessage; } }
         public string ConfirmYesText { get { return _confirmYesText; } }
+        public string ConfirmNoText { get { return _confirmNoText; } }
+        public string ConfirmAltText { get { return _confirmAltText; } }
+        public bool HasConfirmAlt { get { return !string.IsNullOrEmpty(_confirmAltText); } }
+
+        /// <summary>Tehlikeli işlem (kırmızı) ya da bilgi sorusu (vurgu rengi).</summary>
+        public bool ConfirmIsDanger { get { return _confirmIsDanger; } }
+        public bool ConfirmIsInfo { get { return !_confirmIsDanger; } }
 
         public AsyncCommand ConfirmYesCommand { get; private set; }
-        public RelayCommand ConfirmNoCommand { get; private set; }
+        public AsyncCommand ConfirmNoCommand { get; private set; }
+        public AsyncCommand ConfirmAltCommand { get; private set; }
 
-        internal void AskConfirm(string title, string message, string yesText, Func<Task> action)
+        /// <summary>
+        /// Onay penceresi. Odak her zaman güvenli seçenekte (sol düğme, <paramref name="noText"/>).
+        /// İsteğe bağlı üçüncü seçenek (<paramref name="altText"/>) ve "hayır" eylemi verilebilir; Esc hiçbirini çalıştırmaz.
+        /// </summary>
+        internal void AskConfirm(string title, string message, string yesText, Func<Task> action,
+            bool danger = true, string noText = "Vazgeç", Func<Task> noAction = null, string altText = null, Func<Task> altAction = null)
         {
             _confirmTitle = title;
             _confirmMessage = message;
             _confirmYesText = yesText;
             _confirmAction = action;
-            Raise("ConfirmTitle", "ConfirmMessage", "ConfirmYesText");
+            _confirmIsDanger = danger;
+            _confirmNoText = noText;
+            _confirmNoAction = noAction;
+            _confirmAltText = altText;
+            _confirmAltAction = altAction;
+            Raise("ConfirmTitle", "ConfirmMessage", "ConfirmYesText", "ConfirmNoText", "ConfirmAltText", "HasConfirmAlt",
+                "ConfirmIsDanger", "ConfirmIsInfo");
             IsConfirmOpen = true;
         }
 
-        private async Task ConfirmYesAsync()
+        private Task ConfirmYesAsync()
         {
-            Func<Task> action = _confirmAction;
-            _confirmAction = null;
+            return CloseConfirmAsync(_confirmAction);
+        }
+
+        private async Task CloseConfirmAsync(Func<Task> action)
+        {
+            _confirmAction = _confirmNoAction = _confirmAltAction = null;
             IsConfirmOpen = false;
             if (action != null) await action();
         }
@@ -591,6 +676,10 @@ namespace Salter.ViewModels
 
         // ---------------------------------------------------------------- bağlantı
 
+        /// <summary>
+        /// Üst çubuktan bağlan. IP kutusundaki adres seçili cihazın kayıtlı adresinden farklıysa sorar:
+        /// bu cihaza kaydet, yeni cihaz olarak ekle ya da kaydetmeden bağlan.
+        /// </summary>
         private void Connect()
         {
             DeviceItem item = SelectedDevice;
@@ -603,11 +692,59 @@ namespace Salter.ViewModels
                 return;
             }
             string ip = IpText.Trim();
-            if (item.Settings.Ip != ip)
+            if (item.Settings.Ip == ip)
             {
-                item.Settings.Ip = ip;
-                SaveSettings();
-                Raise("PduInfoText");
+                ConnectNow();
+                return;
+            }
+            DeviceSettings known = _settings.Devices.FirstOrDefault(d => d.Ip == ip);
+            if (known != null)
+            {
+                // Adres başka bir kayıtlı cihazın: soru sormadan o cihaza geç
+                ConnectDevice(known);
+                return;
+            }
+            AskConfirm("Bu IP kaydedilsin mi?",
+                ip + " adresi \"" + item.Name + "\" cihazının kayıtlı adresinden (" + item.Settings.Ip + ") farklı. "
+                + "Kaydederseniz bir dahaki sefere yeniden yazmanız gerekmez.",
+                "\"" + item.Name + "\" cihazına kaydet",
+                () => { SaveIpToDevice(item.Settings, ip); ConnectNow(); return Task.FromResult(0); },
+                false, "Kaydetmeden bağlan", () => { ConnectNow(); return Task.FromResult(0); },
+                "Yeni cihaz olarak ekle", () => { AddDeviceFromIp(item.Settings, ip); return Task.FromResult(0); });
+        }
+
+        private void SaveIpToDevice(DeviceSettings device, string ip)
+        {
+            device.Ip = ip;
+            SaveSettings();
+            SettingsPage.Load();
+            Raise("PduInfoText");
+            Log.Info("Cihaz IP'si güncellendi: " + device.Name + " → " + ip);
+        }
+
+        private void AddDeviceFromIp(DeviceSettings template, string ip)
+        {
+            DeviceSettings device = template.CloneConnection("PDU " + ip, ip);
+            _settings.Devices.Add(device);
+            SaveSettings();
+            RefreshDeviceList(device); // yeni cihazı seçer (IP kutusu da onun adresi olur)
+            SettingsPage.Load();
+            if (!IsActive) ConnectNow(); // açık bağlantı varsa cihaz değişince zaten yeniden bağlanıldı
+            ShowToast("Yeni cihaz eklendi: " + device.Name + ". Adını Ayarlar › Cihazlar'dan değiştirebilirsiniz.", false);
+            Log.Info("Cihaz eklendi (üst çubuktan): " + device.Name);
+        }
+
+        /// <summary>IP kutusundaki adresle, soru sormadan bağlanır.</summary>
+        private void ConnectNow()
+        {
+            DeviceItem item = SelectedDevice;
+            if (item == null) return;
+            string error = IpAddressText.Validate(IpText);
+            IpError = error;
+            if (error != null)
+            {
+                ShowToast(error, true);
+                return;
             }
 
             Disconnect(true);
@@ -668,6 +805,7 @@ namespace Salter.ViewModels
                 {
                     _everConnected = true;
                     ShowToast(host + " adresine bağlanıldı.", false);
+                    RememberResult("ok");
                 }
                 else if (previous == ConnectionState.Reconnecting)
                 {
@@ -678,9 +816,20 @@ namespace Salter.ViewModels
             {
                 if (previous == ConnectionState.Connected) ShowToast("Bağlantı koptu: " + message + " Yeniden deneniyor…", true);
                 else if (previous == ConnectionState.Connecting) ShowToast("Cihaza ulaşılamadı: " + message, true);
+                if (previous != ConnectionState.Reconnecting) RememberResult("bad");
             }
             foreach (var o in Outlets) o.IsConnected = state == ConnectionState.Connected;
             Raise("ConnectionText", "ConnectionTone", "ConnectionToolTip", "IsStale");
+            if (SettingsPage != null) SettingsPage.RefreshRows();
+        }
+
+        /// <summary>Cihaz listesindeki "son bağlantı" bilgisi (yalnız kayıtlı adresle bağlanıldıysa).</summary>
+        private void RememberResult(string result)
+        {
+            if (_selectedDevice == null || _target == null || _target.Host != _selectedDevice.Settings.Ip) return;
+            _selectedDevice.Settings.LastStatus = result;
+            _selectedDevice.Settings.LastTime = DateTime.Now;
+            SaveSettings();
         }
 
         private void OnSnapshot(PduSnapshot snapshot)

@@ -262,23 +262,35 @@
 
         <!-- ================================================================ Onay penceresi -->
         <Grid Grid.RowSpan="3" Background="{DynamicResource ScrimBrush}" Visibility="{Binding IsConfirmOpen, Converter={StaticResource BoolToVis}}">
-            <Border Width="440" HorizontalAlignment="Center" VerticalAlignment="Center" Background="{DynamicResource PanelBrush}"
+            <Border Width="520" HorizontalAlignment="Center" VerticalAlignment="Center" Background="{DynamicResource PanelBrush}"
                     BorderBrush="{DynamicResource LineBrush}" BorderThickness="1" CornerRadius="16" Padding="24" Effect="{DynamicResource PopupShadow}"
                     KeyboardNavigation.TabNavigation="Cycle">
                 <StackPanel>
-                    <Border Width="44" Height="44" CornerRadius="12" HorizontalAlignment="Left" Background="{DynamicResource BadBgBrush}"
-                            TextElement.Foreground="{DynamicResource BadBrush}">
-                        <v:Icon Data="{StaticResource IcPower}" Size="22" HorizontalAlignment="Center" VerticalAlignment="Center" StrokeThickness="2.2" />
-                    </Border>
+                    <Grid HorizontalAlignment="Left">
+                        <Border Width="44" Height="44" CornerRadius="12" Background="{DynamicResource BadBgBrush}" TextElement.Foreground="{DynamicResource BadBrush}"
+                                Visibility="{Binding ConfirmIsDanger, Converter={StaticResource BoolToVis}}">
+                            <v:Icon Data="{StaticResource IcPower}" Size="22" HorizontalAlignment="Center" VerticalAlignment="Center" StrokeThickness="2.2" />
+                        </Border>
+                        <Border Width="44" Height="44" CornerRadius="12" Background="{DynamicResource AccentBgBrush}" TextElement.Foreground="{DynamicResource AccentBrush}"
+                                Visibility="{Binding ConfirmIsInfo, Converter={StaticResource BoolToVis}}">
+                            <v:Icon Data="{StaticResource IcServer}" Size="22" HorizontalAlignment="Center" VerticalAlignment="Center" />
+                        </Border>
+                    </Grid>
                     <TextBlock Text="{Binding ConfirmTitle}" FontSize="18" FontWeight="SemiBold" Margin="0,14,0,0" TextWrapping="Wrap" />
                     <TextBlock Text="{Binding ConfirmMessage}" Foreground="{DynamicResource MutedBrush}" TextWrapping="Wrap" LineHeight="21" Margin="0,8,0,0" />
-                    <StackPanel Orientation="Horizontal" HorizontalAlignment="Right" Margin="0,20,0,0">
-                        <!-- Güvenli seçenek (Vazgeç) varsayılan odaktadır -->
-                        <Button Style="{StaticResource SecondaryButton}" Content="Vazgeç" Height="40" Padding="16,0" Command="{Binding ConfirmNoCommand}"
-                                v:Ui.FocusOnVisible="True" />
-                        <Button Style="{StaticResource DangerSolidButton}" Content="{Binding ConfirmYesText}" Height="40" Padding="16,0" Margin="8,0,0,0"
-                                Command="{Binding ConfirmYesCommand}" />
-                    </StackPanel>
+                    <WrapPanel HorizontalAlignment="Right" Margin="0,20,-8,0">
+                        <!-- Güvenli seçenek (sol düğme) varsayılan odaktadır -->
+                        <Button Style="{StaticResource SecondaryButton}" Content="{Binding ConfirmNoText}" Height="40" Padding="16,0" Margin="0,0,8,8"
+                                Command="{Binding ConfirmNoCommand}" v:Ui.FocusOnVisible="True" />
+                        <Button Style="{StaticResource SecondaryButton}" Content="{Binding ConfirmAltText}" Height="40" Padding="16,0" Margin="0,0,8,8"
+                                Command="{Binding ConfirmAltCommand}" Visibility="{Binding HasConfirmAlt, Converter={StaticResource BoolToVis}}" />
+                        <Button Style="{StaticResource DangerSolidButton}" Content="{Binding ConfirmYesText}" Height="40" Padding="16,0" Margin="0,0,8,8"
+                                Command="{Binding ConfirmYesCommand}" Visibility="{Binding ConfirmIsDanger, Converter={StaticResource BoolToVis}}" />
+                        <Button Style="{StaticResource PrimaryButton}" Content="{Binding ConfirmYesText}" Height="40" Padding="16,0" Margin="0,0,8,8"
+                                Command="{Binding ConfirmYesCommand}" Visibility="{Binding ConfirmIsInfo, Converter={StaticResource BoolToVis}}" />
+                    </WrapPanel>
+                    <TextBlock Text="Esc: vazgeç" Style="{StaticResource MutedText}" HorizontalAlignment="Right" Margin="0,4,0,0"
+                               Visibility="{Binding HasConfirmAlt, Converter={StaticResource BoolToVis}}" />
                 </StackPanel>
             </Border>
         </Grid>

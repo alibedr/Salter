@@ -80,6 +80,7 @@ namespace SalterTests
             var settings = new AppSettings();
             SettingsStore.Normalize(settings);
             settings.Devices[0].Name = "Test PDU";
+            settings.Devices[0].Ip = "10.0.0.1";
             settings.Devices[0].LockedOutlets.Add(1);
             var vm = new MainViewModel(settings, null);
             // Gerçek ağ yerine sahte cihaz (uygulamada simülatör yok)
@@ -91,7 +92,6 @@ namespace SalterTests
                 Pump(300);
                 Shot(window, "00_baslangic");
 
-                vm.IpText = "10.0.0.1";
                 vm.ConnectCommand.Execute(null);
                 Pump(2500);
                 Check.True(vm.ConnectionText.StartsWith("Bağlı"), "sahte cihaza bağlanmalı, durum: " + vm.ConnectionText);
@@ -140,12 +140,72 @@ namespace SalterTests
 
                 vm.IsSettings = true;
                 Pump(500);
-                Shot(window, "08_ayarlar");
+                SettingsViewModel page = vm.SettingsPage;
+                Check.True(page.IsDevicesTab, "Ayarlar cihaz listesiyle açılır");
+                Check.Equal(1, page.Rows.Count, "bir cihaz");
+                Check.True(page.Rows[0].IsActive, "açık cihaz işaretli");
+                Check.Contains("Bağlı", page.Rows[0].StatusText, "satırda bağlantı durumu");
+                Check.Equal("Core-Switch-01", page.Locks[0].Name, "kilit listesinde çıkış adı");
+                Shot(window, "08_ayarlar_cihazlar");
 
+                // Bağlantıyı test et (kaydetmeden)
+                page.TestCommand.Execute(null);
+                Pump(800);
+                Check.Contains("Ulaşıldı", page.TestText, "bağlantı testi");
+
+                // Yeni cihaz: boş form, Ekle'ye basınca listeye girer
+                page.NewDeviceCommand.Execute(null);
+                Pump(200);
+                Check.True(page.IsNewDevice && page.Name == "" && page.Ip == "", "yeni cihaz formu boş");
+                Check.Equal(1, settings.Devices.Count, "Ekle'ye basmadan kaydedilmez");
+                page.SaveDeviceCommand.Execute(null);
+                Check.True(page.HasDeviceErrors, "boş form kaydedilmez");
+                page.Name = "Rack B · PDU-01";
+                page.Ip = "10.0.0.1";
+                page.SaveDeviceCommand.Execute(null);
+                Check.Contains("zaten kayıtlı", page.DeviceErrors, "aynı IP iki kez eklenmez");
+                page.Ip = "10.0.0.2";
+                page.SaveDeviceCommand.Execute(null);
+                Pump(300);
+                Check.Equal(2, settings.Devices.Count, "cihaz eklendi");
+                Check.Equal(2, page.Rows.Count, "listede iki satır");
+                Check.Equal(2, vm.Devices.Count, "üst çubuk listesinde iki cihaz");
+                Check.True(vm.ConnectionText.StartsWith("Bağlı"), "ekleme açık bağlantıyı bozmaz");
+                Shot(window, "09_ayarlar_cihaz_eklendi");
+
+                page.IsOidsTab = true;
+                Pump(300);
+                Shot(window, "10_ayarlar_oid");
+                page.IsGeneralTab = true;
+                Pump(300);
+                Shot(window, "11_ayarlar_genel");
+                page.IsDevicesTab = true;
+
+                // Silme onaylı
+                page.Rows[1].RemoveCommand.Execute(null);
+                Pump(200);
+                Check.True(vm.IsConfirmOpen, "silme onay ister");
+                vm.ConfirmYesCommand.Execute(null);
+                Pump(300);
+                Check.Equal(1, settings.Devices.Count, "cihaz silindi");
+
+                // Üst çubukta kayıtlı olmayan IP: kaydet / yeni cihaz / kaydetmeden bağlan sorusu
                 vm.IsDashboard = true;
+                vm.IpText = "10.0.0.9";
+                vm.ConnectFromIpCommand.Execute(null);
+                Pump(200);
+                Check.True(vm.IsConfirmOpen && vm.HasConfirmAlt && vm.ConfirmIsInfo, "farklı IP'de soru sorulur");
+                Shot(window, "12_ip_sorusu");
+                vm.ConfirmAltCommand.Execute(null);
+                Pump(2500);
+                Check.Equal(2, settings.Devices.Count, "yeni cihaz olarak eklendi");
+                Check.Equal("10.0.0.9", vm.SelectedDevice.Settings.Ip, "yeni cihaz seçildi");
+                Check.True(vm.ConnectionText.StartsWith("Bağlı"), "yeni cihaza bağlandı");
+                Check.Equal("ok", vm.SelectedDevice.Settings.LastStatus, "son bağlantı kaydedildi");
+
                 window.Width = 1024;
                 Pump(500);
-                Shot(window, "09_dar_pencere");
+                Shot(window, "13_dar_pencere");
             }
             finally
             {
