@@ -67,9 +67,9 @@
                             <Border Background="{DynamicResource Card2Brush}" BorderBrush="{DynamicResource LineBrush}" BorderThickness="0,0,0,1" Padding="20,9">
                                 <Grid TextElement.FontSize="12" TextElement.FontWeight="SemiBold" TextElement.Foreground="{DynamicResource MutedBrush}">
                                     <Grid.ColumnDefinitions>
-                                        <ColumnDefinition Width="38*" />
+                                        <ColumnDefinition Width="34*" />
                                         <ColumnDefinition Width="18*" />
-                                        <ColumnDefinition Width="22*" />
+                                        <ColumnDefinition Width="28*" />
                                         <ColumnDefinition Width="Auto" MinWidth="120" />
                                     </Grid.ColumnDefinitions>
                                     <TextBlock Text="Cihaz" />
@@ -112,9 +112,9 @@
                                     <DataTemplate>
                                         <Grid>
                                             <Grid.ColumnDefinitions>
-                                                <ColumnDefinition Width="38*" />
+                                                <ColumnDefinition Width="34*" />
                                                 <ColumnDefinition Width="18*" />
-                                                <ColumnDefinition Width="22*" />
+                                                <ColumnDefinition Width="28*" />
                                                 <ColumnDefinition Width="Auto" MinWidth="120" />
                                             </Grid.ColumnDefinitions>
                                             <StackPanel VerticalAlignment="Center" Margin="0,0,12,0">
@@ -130,11 +130,11 @@
                                             </StackPanel>
                                             <TextBlock Grid.Column="1" Text="{Binding Ip}" VerticalAlignment="Center" FontSize="13" TextTrimming="CharacterEllipsis" Margin="0,0,12,0" />
                                             <Border Grid.Column="2" Style="{StaticResource Chip}" Tag="{Binding StatusTone}" Background="Transparent" Padding="0"
-                                                    HorizontalAlignment="Left" Margin="0,0,12,0">
-                                                <StackPanel Orientation="Horizontal">
-                                                    <Ellipse Style="{StaticResource ChipDot}" />
-                                                    <TextBlock Text="{Binding StatusText}" VerticalAlignment="Center" TextTrimming="CharacterEllipsis" />
-                                                </StackPanel>
+                                                    Height="Auto" HorizontalAlignment="Left" Margin="0,0,12,0" ToolTip="{Binding StatusText}">
+                                                <DockPanel>
+                                                    <Ellipse DockPanel.Dock="Left" Style="{StaticResource ChipDot}" VerticalAlignment="Top" Margin="0,6,6,0" />
+                                                    <TextBlock Text="{Binding StatusText}" VerticalAlignment="Center" TextWrapping="Wrap" />
+                                                </DockPanel>
                                             </Border>
                                             <StackPanel Grid.Column="3" Orientation="Horizontal" HorizontalAlignment="Right" VerticalAlignment="Center">
                                                 <Button Style="{StaticResource SecondaryButton}" Height="32" Padding="12,0" FontSize="12" Content="{Binding ConnectText}"

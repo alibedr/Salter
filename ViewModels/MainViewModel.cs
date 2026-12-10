@@ -16,8 +16,8 @@ using Salter.Themes;
 
 namespace Salter.ViewModels
 {
-    /// <summary>Cihaz seçicideki bir satır (kayıtlı PDU).</summary>
-    public sealed class DeviceItem
+    /// <summary>Cihaz seçicideki bir satır (kayıtlı PDU). Ad değişince seçici kendini günceller.</summary>
+    public sealed class DeviceItem : ObservableObject
     {
         public DeviceItem(DeviceSettings settings)
         {
@@ -26,6 +26,11 @@ namespace Salter.ViewModels
 
         public DeviceSettings Settings { get; private set; }
         public string Name { get { return Settings.Name; } }
+
+        internal void RefreshName()
+        {
+            Raise("Name");
+        }
 
         public override string ToString()
         {
@@ -180,16 +185,21 @@ namespace Salter.ViewModels
         /// </summary>
         internal void RefreshDeviceList(DeviceSettings select)
         {
-            var existing = Devices.ToList();
             DeviceItem current = _selectedDevice;
-            Devices.Clear();
-            foreach (var d in _settings.Devices) Devices.Add(existing.FirstOrDefault(x => x.Settings == d) ?? new DeviceItem(d));
+            // Listeyi baştan kurmak (Clear) seçiciyi boşaltır: yalnız silinenler çıkarılır, yeniler eklenir
+            for (int i = Devices.Count - 1; i >= 0; i--)
+                if (!_settings.Devices.Contains(Devices[i].Settings) && Devices[i] != current) Devices.RemoveAt(i);
+            foreach (var d in _settings.Devices)
+                if (!Devices.Any(x => x.Settings == d)) Devices.Add(new DeviceItem(d));
+            foreach (var item in Devices) item.RefreshName();
             DeviceSettings wanted = select ?? (current == null ? null : current.Settings);
             DeviceItem match = wanted == null ? null : Devices.FirstOrDefault(x => x.Settings == wanted);
             match = match ?? Devices.FirstOrDefault();
             if (match == null) return;
             if (match != current) SelectDevice(match);
             else Raise("SelectedDevice");
+            // Silinen açık cihaz, yenisi seçildikten sonra listeden çıkar
+            if (current != null && !_settings.Devices.Contains(current.Settings)) Devices.Remove(current);
         }
 
         internal ConnectionState State { get { return _state; } }

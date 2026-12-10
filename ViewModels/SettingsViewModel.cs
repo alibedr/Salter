@@ -104,11 +104,11 @@ namespace Salter.ViewModels
         public void Refresh(bool isActive, ConnectionState state)
         {
             _isActive = isActive;
-            if (isActive && state == ConnectionState.Connected) { _statusText = "Bağlı · şu an açık"; _statusTone = StatusTone.On; }
+            if (isActive && state == ConnectionState.Connected) { _statusText = "Bağlı"; _statusTone = StatusTone.On; }
             else if (isActive && state == ConnectionState.Connecting) { _statusText = "Bağlanıyor…"; _statusTone = StatusTone.Warn; }
             else if (Settings.LastStatus == "ok") { _statusText = "Bağlandı · " + When(Settings.LastTime); _statusTone = StatusTone.On; }
             else if (Settings.LastStatus == "bad") { _statusText = "Ulaşılamadı · " + When(Settings.LastTime); _statusTone = StatusTone.Bad; }
-            else { _statusText = "Henüz denenmedi"; _statusTone = StatusTone.Off; }
+            else { _statusText = "Denenmedi"; _statusTone = StatusTone.Off; }
             Raise("Name", "Ip", "Detail", "IsActive", "StatusText", "StatusTone", "ConnectText");
             ConnectCommand.RaiseCanExecuteChanged();
         }

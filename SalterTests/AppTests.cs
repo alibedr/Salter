@@ -172,7 +172,7 @@ namespace SalterTests
             var d = new DeviceSettings { Name = "Rack A", Ip = "10.0.0.1" };
             var row = new DeviceRowViewModel(d, r => { }, r => { });
             row.Refresh(false, ConnectionState.Disconnected);
-            Check.Equal("Henüz denenmedi", row.StatusText, "hiç denenmedi");
+            Check.Equal("Denenmedi", row.StatusText, "hiç denenmedi");
             d.LastStatus = "ok";
             d.LastTime = DateTime.Today.AddHours(10).AddMinutes(36);
             row.Refresh(false, ConnectionState.Disconnected);
@@ -184,7 +184,7 @@ namespace SalterTests
             Check.Equal("Ulaşılamadı · dün 17:12", row.StatusText, "dün");
             Check.Equal(StatusTone.Bad, row.StatusTone, "kırmızı");
             row.Refresh(true, ConnectionState.Connected);
-            Check.Equal("Bağlı · şu an açık", row.StatusText, "açık cihaz");
+            Check.Equal("Bağlı", row.StatusText, "açık cihaz");
             Check.True(!row.ConnectCommand.CanExecute(null), "açık cihaza yeniden bağlan kapalı");
             Check.Contains("kilit yok", row.Detail, "kilit sayısı");
         }
