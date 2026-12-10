@@ -51,6 +51,34 @@ namespace SalterTests
             }
         }
 
+        /// <summary>
+        /// Panoyu adım adım kaydırıp her kareyi yazılımla çizer ve ortalama süreyi yazar. Yazılımla çizim, uzak
+        /// masaüstü ve ekran kartı olmayan makinelerdeki durumu temsil eder; gölge efektleri burada pahalıdır.
+        /// </summary>
+        private static void MeasureScroll(Window window, string label)
+        {
+            System.Windows.Controls.ScrollViewer scroll = Descendants<System.Windows.Controls.ScrollViewer>(window)
+                .FirstOrDefault(s => s.ScrollableHeight > 0);
+            if (scroll == null) { Console.WriteLine("  Kaydırma ölçümü (" + label + "): kaydırılacak alan yok"); return; }
+            var content = (FrameworkElement)window.Content;
+            int w = (int)Math.Ceiling(content.ActualWidth), h = (int)Math.Ceiling(content.ActualHeight);
+            const int frames = 24;
+            var watch = new Stopwatch();
+            for (int i = 0; i <= frames; i++)
+            {
+                scroll.ScrollToVerticalOffset(scroll.ScrollableHeight * i / frames);
+                if (i == 1) watch.Start(); // ilk kare ısınma
+                window.UpdateLayout();
+                var bitmap = new RenderTargetBitmap(w, h, 96, 96, PixelFormats.Pbgra32);
+                bitmap.Render(content);
+            }
+            watch.Stop();
+            scroll.ScrollToVerticalOffset(0);
+            window.UpdateLayout();
+            Console.WriteLine(string.Format("  Kaydırma ölçümü ({0}): {1:0.0} ms/kare, {2} kare", label,
+                watch.Elapsed.TotalMilliseconds / frames, frames));
+        }
+
         private static void Shot(Window window, string name)
         {
             Pump(250);
@@ -115,6 +143,7 @@ namespace SalterTests
                 Check.Equal("{taban}.2.11.0", vm.Outlets[8].StatusOidShort, "kartta çıkış 9 OID'i (.2.10 atlanır)");
                 Check.Equal(OidMap.DefaultBase + ".2.18.0", vm.Outlets[15].StatusOid, "çıkış 16 tam OID");
                 Shot(window, "01_pano_koyu");
+                MeasureScroll(window, "koyu");
 
                 vm.Outlets[4].DetailCommand.Execute(null);
                 Pump(1500);
