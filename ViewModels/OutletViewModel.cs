@@ -38,6 +38,7 @@ namespace Salter.ViewModels
         private double? _powerFactor;
         private double? _energy;
         private double[] _history = new double[0];
+        private DateTime[] _historyTimes = new DateTime[0];
         private bool _isLocked;
         private bool _isBusy;
         private bool _isConnected;
@@ -90,6 +91,9 @@ namespace Salter.ViewModels
 
         /// <summary>Son 30 tam okumadaki güç (W); mini grafik için.</summary>
         public double[] History { get { return _history; } }
+
+        /// <summary>History noktalarının okunma zamanları (aynı uzunlukta); grafikte üzerine gelince gösterilir.</summary>
+        public DateTime[] HistoryTimes { get { return _historyTimes; } }
 
         public bool IsLocked
         {
@@ -179,10 +183,12 @@ namespace Salter.ViewModels
             if (appendHistory)
             {
                 double point = _power.HasValue && IsOn ? _power.Value : 0;
-                _history = _history.Concat(new[] { point }).Skip(Math.Max(0, _history.Length + 1 - HistoryLength)).ToArray();
+                int skip = Math.Max(0, _history.Length + 1 - HistoryLength);
+                _historyTimes = _historyTimes.Concat(new[] { DateTime.Now }).Skip(skip).ToArray();
+                _history = _history.Concat(new[] { point }).Skip(skip).ToArray();
             }
             Raise("Status", "StatusText", "Tone", "IsOn", "StatusCodeText", "PowerText", "CurrentText", "VoltageText",
-                "PowerFactorText", "EnergyText", "History", "Power", "Current", "Energy");
+                "PowerFactorText", "EnergyText", "HistoryTimes", "History", "Power", "Current", "Energy");
             RefreshCommands();
         }
 

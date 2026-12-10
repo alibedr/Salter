@@ -318,6 +318,19 @@ namespace SalterTests
             o.Update(new OutletReading(3) { StatusCode = 2, Power = 1000 }, false);
             Check.Equal(49.0, o.History.Last(), "detay okuması grafiğe eklenmez");
             Check.Equal("1.000", o.PowerText, "Türkçe binlik ayırıcı");
+            Check.Equal(o.History.Length, o.HistoryTimes.Length, "her noktanın okunma zamanı var");
+            Check.True(o.HistoryTimes.Last() >= o.HistoryTimes.First(), "zamanlar eskiden yeniye");
+        }
+
+        [Test]
+        public void Grafik_EnYakinNokta()
+        {
+            // 30 nokta, 290 px: noktalar 10 px arayla
+            Check.Equal(0, Salter.Views.Sparkline.NearestIndex(-20, 290, 30), "solun dışı ilk nokta");
+            Check.Equal(0, Salter.Views.Sparkline.NearestIndex(4, 290, 30), "ilk noktaya yakın");
+            Check.Equal(1, Salter.Views.Sparkline.NearestIndex(6, 290, 30), "ikinci noktaya yakın");
+            Check.Equal(15, Salter.Views.Sparkline.NearestIndex(150, 290, 30), "ortadaki nokta");
+            Check.Equal(29, Salter.Views.Sparkline.NearestIndex(400, 290, 30), "sağın dışı son nokta");
         }
     }
 }

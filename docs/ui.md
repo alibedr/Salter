@@ -21,7 +21,7 @@ Tasarım önce bir tasarım tuvalinde (pano, detay paneli, açık tema, tanılam
 | `Chip` (Tag = StatusTone) + `ChipDot` | Durum rozeti |
 | `Input`, `MonoInput`, `IpInput`, `PasswordInput`, `Combo`, `Check`, `LoadBar` | Giriş alanları |
 | `Icon` | 24×24 çizgi ikon (`Themes/Icons.xaml`), rengi üst denetimin yazı renginden |
-| `Sparkline` | Mini güç grafiği (son 30 tam okuma ≈ 60 s) |
+| `Sparkline` | Mini güç grafiği (son 30 tam okuma ≈ 60 s). Detay panelinde `ShowHover`: fare üzerindeyken en yakın noktada kesikli çizgi, nokta ve "347 W · 14:05:32" etiketi (`Times` = `HistoryTimes`) |
 | `ResponsiveGrid` | Genişliğe göre sütun (çıkışlar en çok 4, geniş pencerede 4×4); `Balanced` son satırda tek kart bırakmaz |
 
 ## Ekranlar

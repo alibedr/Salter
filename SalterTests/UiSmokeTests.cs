@@ -39,6 +39,18 @@ namespace SalterTests
             Dispatcher.PushFrame(frame);
         }
 
+        private static IEnumerable<T> Descendants<T>(DependencyObject root) where T : DependencyObject
+        {
+            int count = VisualTreeHelper.GetChildrenCount(root);
+            for (int i = 0; i < count; i++)
+            {
+                DependencyObject child = VisualTreeHelper.GetChild(root, i);
+                var match = child as T;
+                if (match != null) yield return match;
+                foreach (T inner in Descendants<T>(child)) yield return inner;
+            }
+        }
+
         private static void Shot(Window window, string name)
         {
             Pump(250);
@@ -108,6 +120,13 @@ namespace SalterTests
                 Pump(1500);
                 Check.True(vm.IsDetailOpen, "detay paneli açık");
                 Shot(window, "02_detay_paneli");
+                Sparkline chart = Descendants<Sparkline>(window).FirstOrDefault(s => s.ShowHover);
+                Check.NotNull(chart, "detay grafiği üzerine gelince değer gösterir");
+                Check.Equal(chart.Values.Count, chart.Times.Count, "grafikte her noktanın saati var");
+                Pump(4000); // birkaç tam okuma daha: grafikte birden çok nokta olsun
+                chart.SetHover(chart.ActualWidth * 0.6);
+                Shot(window, "02b_detay_grafik_degeri");
+                chart.SetHover(null);
                 vm.CloseOverlayCommand.Execute(null);
                 Check.True(!vm.IsDetailOpen, "Esc paneli kapatır");
 

@@ -195,8 +195,11 @@
                                             <TextBlock Text="W" Style="{StaticResource Unit}" />
                                         </StackPanel>
                                     </DockPanel>
-                                    <v:Sparkline Height="96" Margin="0,10,0,0" Values="{Binding History}" Stroke="{DynamicResource AccentBrush}"
-                                                 Fill="{DynamicResource AccentBgBrush}" StrokeThickness="2" />
+                                    <v:Sparkline Height="96" Margin="0,10,0,0" Values="{Binding History}" Times="{Binding HistoryTimes}"
+                                                 Stroke="{DynamicResource AccentBrush}" Fill="{DynamicResource AccentBgBrush}" StrokeThickness="2"
+                                                 ShowHover="True" Unit="W" LabelBackground="{DynamicResource Card2Brush}"
+                                                 LabelForeground="{DynamicResource TextBrush}" LabelMuted="{DynamicResource MutedBrush}"
+                                                 LabelBorder="{DynamicResource LineBrush}" />
                                 </StackPanel>
                             </ContentControl>
 

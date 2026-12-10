@@ -116,6 +116,105 @@ namespace Salter.Views
             set { SetValue(StrokeThicknessProperty, value); }
         }
 
+
+        // --- Üzerine gelince değer gösterme (detay panelindeki büyük grafik) ---
+
+        public static readonly DependencyProperty ShowHoverProperty = DependencyProperty.Register(
+            "ShowHover", typeof(bool), typeof(Sparkline),
+            new FrameworkPropertyMetadata(false, FrameworkPropertyMetadataOptions.AffectsRender));
+
+        public static readonly DependencyProperty TimesProperty = DependencyProperty.Register(
+            "Times", typeof(IList<DateTime>), typeof(Sparkline),
+            new FrameworkPropertyMetadata(null, FrameworkPropertyMetadataOptions.AffectsRender));
+
+        public static readonly DependencyProperty UnitProperty = DependencyProperty.Register(
+            "Unit", typeof(string), typeof(Sparkline), new FrameworkPropertyMetadata(""));
+
+        public static readonly DependencyProperty LabelBackgroundProperty = DependencyProperty.Register(
+            "LabelBackground", typeof(Brush), typeof(Sparkline), new FrameworkPropertyMetadata(Brushes.Black));
+
+        public static readonly DependencyProperty LabelForegroundProperty = DependencyProperty.Register(
+            "LabelForeground", typeof(Brush), typeof(Sparkline), new FrameworkPropertyMetadata(Brushes.White));
+
+        public static readonly DependencyProperty LabelMutedProperty = DependencyProperty.Register(
+            "LabelMuted", typeof(Brush), typeof(Sparkline), new FrameworkPropertyMetadata(Brushes.Gray));
+
+        public static readonly DependencyProperty LabelBorderProperty = DependencyProperty.Register(
+            "LabelBorder", typeof(Brush), typeof(Sparkline), new FrameworkPropertyMetadata(Brushes.Gray));
+
+        /// <summary>Fare grafiğin üzerindeyken en yakın noktanın değerini ve saatini gösterir.</summary>
+        public bool ShowHover
+        {
+            get { return (bool)GetValue(ShowHoverProperty); }
+            set { SetValue(ShowHoverProperty, value); }
+        }
+
+        /// <summary>Values ile aynı uzunlukta okunma zamanları; yoksa etikette saat yazılmaz.</summary>
+        public IList<DateTime> Times
+        {
+            get { return (IList<DateTime>)GetValue(TimesProperty); }
+            set { SetValue(TimesProperty, value); }
+        }
+
+        public string Unit
+        {
+            get { return (string)GetValue(UnitProperty); }
+            set { SetValue(UnitProperty, value); }
+        }
+
+        public Brush LabelBackground
+        {
+            get { return (Brush)GetValue(LabelBackgroundProperty); }
+            set { SetValue(LabelBackgroundProperty, value); }
+        }
+
+        public Brush LabelForeground
+        {
+            get { return (Brush)GetValue(LabelForegroundProperty); }
+            set { SetValue(LabelForegroundProperty, value); }
+        }
+
+        public Brush LabelMuted
+        {
+            get { return (Brush)GetValue(LabelMutedProperty); }
+            set { SetValue(LabelMutedProperty, value); }
+        }
+
+        public Brush LabelBorder
+        {
+            get { return (Brush)GetValue(LabelBorderProperty); }
+            set { SetValue(LabelBorderProperty, value); }
+        }
+
+        private double? _hoverX;
+
+        /// <summary>Fare konumunu dışarıdan verir (UI testi ekran görüntüsü için); null gizler.</summary>
+        internal void SetHover(double? x)
+        {
+            _hoverX = x;
+            InvalidateVisual();
+        }
+
+        protected override void OnMouseMove(System.Windows.Input.MouseEventArgs e)
+        {
+            base.OnMouseMove(e);
+            if (ShowHover) SetHover(e.GetPosition(this).X);
+        }
+
+        protected override void OnMouseLeave(System.Windows.Input.MouseEventArgs e)
+        {
+            base.OnMouseLeave(e);
+            if (_hoverX.HasValue) SetHover(null);
+        }
+
+        /// <summary>x konumuna en yakın noktanın sırası.</summary>
+        internal static int NearestIndex(double x, double width, int count)
+        {
+            if (count < 2 || width <= 0) return 0;
+            int index = (int)Math.Round(x / width * (count - 1));
+            return Math.Max(0, Math.Min(count - 1, index));
+        }
+
         protected override void OnRender(DrawingContext dc)
         {
             double width = ActualWidth;
@@ -124,6 +223,9 @@ namespace Salter.Views
             IList<double> values = Values;
             var pen = new Pen(Stroke, StrokeThickness) { LineJoin = PenLineJoin.Round, StartLineCap = PenLineCap.Round, EndLineCap = PenLineCap.Round };
             double pad = StrokeThickness + 1;
+
+            // Fare olayları boş alanda da gelsin diye saydam zemin
+            if (ShowHover) dc.DrawRectangle(Brushes.Transparent, null, new Rect(0, 0, width, height));
 
             if (values == null || values.Count < 2 || values.All(v => v <= 0))
             {
@@ -165,6 +267,47 @@ namespace Salter.Views
             }
             line.Freeze();
             dc.DrawGeometry(null, pen, line);
+
+            if (ShowHover && _hoverX.HasValue) DrawHover(dc, values, points, width, height);
+        }
+
+        private void DrawHover(DrawingContext dc, IList<double> values, Point[] points, double width, double height)
+        {
+            int index = NearestIndex(_hoverX.Value, width, values.Count);
+            Point p = points[index];
+
+            var guide = new Pen(LabelBorder, 1) { DashStyle = new DashStyle(new double[] { 3, 3 }, 0) };
+            dc.DrawLine(guide, new Point(Math.Round(p.X) + 0.5, 0), new Point(Math.Round(p.X) + 0.5, height));
+            dc.DrawEllipse(Stroke, new Pen(LabelBackground, 2), p, 4.5, 4.5);
+
+            var culture = System.Globalization.CultureInfo.CurrentCulture;
+            var face = new Typeface(new FontFamily("Segoe UI"), FontStyles.Normal, FontWeights.SemiBold, FontStretches.Normal);
+            var faceMuted = new Typeface(new FontFamily("Segoe UI"), FontStyles.Normal, FontWeights.Normal, FontStretches.Normal);
+            string valueText = values[index].ToString("N0", culture) + (string.IsNullOrEmpty(Unit) ? "" : " " + Unit);
+            var main = new FormattedText(valueText, culture, FlowDirection.LeftToRight, face, 13, LabelForeground);
+
+            IList<DateTime> times = Times;
+            FormattedText sub = null;
+            if (times != null && times.Count == values.Count)
+                sub = new FormattedText(times[index].ToString("HH:mm:ss", culture), culture, FlowDirection.LeftToRight, faceMuted, 12, LabelMuted);
+
+            const double padX = 9, padY = 5, gap = 8;
+            double boxW = main.Width + (sub != null ? gap + sub.Width : 0) + 2 * padX;
+            double boxH = Math.Max(main.Height, sub != null ? sub.Height : 0) + 2 * padY;
+
+            // Noktanın sağına koy; sığmazsa soluna. Dikeyde noktanın üstüne, yer yoksa altına.
+            double x = p.X + 10;
+            if (x + boxW > width) x = p.X - 10 - boxW;
+            if (x < 0) x = 0;
+            double y = p.Y - boxH - 8;
+            if (y < 0) y = Math.Min(height - boxH, p.Y + 8);
+            if (y < 0) y = 0;
+
+            var box = new Rect(x, y, boxW, boxH);
+            dc.DrawRoundedRectangle(LabelBackground, new Pen(LabelBorder, 1), box, 6, 6);
+            dc.DrawText(main, new Point(x + padX, y + (boxH - main.Height) / 2));
+            if (sub != null)
+                dc.DrawText(sub, new Point(x + padX + main.Width + gap, y + (boxH - sub.Height) / 2));
         }
     }
 
