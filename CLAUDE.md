@@ -46,7 +46,31 @@ Documentation index: [`docs/README.md`](docs/README.md).
 - Commit messages: Turkish subject + body, ending with the attribution lines the session requires. PR bodies: "Özet"
   and "Test" sections, ending with the session's attribution lines.
 
+## Device facts (verified on the real PDU, 09–10.12.2026)
+
+- Outlet table `{taban}.2.1.1.X.n`: 2 current, 3 voltage, 4 power, 5 energy (kWh), 6 unknown Integer32, 7 power factor.
+  Values arrive as OctetString (`"221.65"`), so scales are 1.
+- Outlet names `{taban}.2.10.1.2.n` (empty string when unnamed → card shows "Çıkış n").
+- Status / control `{taban}.2.2.0` … `{taban}.2.18.0`, skipping `.2.10` (fixed table `OidMap.StatusTable`, not a formula).
+- The first OID list the owner received (from the old code) was shifted by one column. Trust device evidence
+  (Tanılama WALK, web UI comparison) over lists derived from the old code. Default map changes need
+  `OidMap.CurrentVersion` + a step in `OidMap.Migrate` so saved settings move with them.
+- Still unknown: the `.6` column, the reboot SET value (button disabled while `RebootValue` = 0), breaker / frequency OIDs.
+
+## Seeing the UI without Windows
+
+The UI smoke test (`SalterTests/UiSmokeTests.cs`) opens the real window against the test-only fake PDU and writes
+screenshots; CI attaches them to the branch pre-release as `ekranlar.zip`. Download it like `Salter.zip` (Actions
+artifact downloads are blocked in this environment) and look at the PNGs before handing a UI change over. CI's screen
+is 1024 × 768, so shots show the narrow layout.
+
+## Editing pitfalls seen here
+
+- Files are CRLF on disk. When editing with Python, `open()` in text mode is fine (it reads `\r\n` as `\n`), but
+  compute slice indices on the same string you replace in, and assert every `old in s` before replacing — an empty
+  slice passed to `str.replace` once inserted text between every character of a file.
+
 ## Delivering builds
 
 After CI is green on a branch, download `Salter.zip` from the `build-<branch>` pre-release and send it to the product
-owner as a file, with a short Turkish summary of what to test (simulator first, then the real PDU).
+owner as a file, with a short Turkish summary of what to test on the real PDU.

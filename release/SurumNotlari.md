@@ -9,7 +9,7 @@
 - Koyu / açık tema, cihazın web arayüzünü açma
 - Tanılama sayfası: GET / GETNEXT / WALK / SET ile cihazın ham yanıtları
 - Ayarlar: birden çok cihaz, OID haritası ve ölçekler, kontrol değerleri, akım uyarı eşiği
-- Ölçümleri CSV'ye aktarma, simülatör (cihazsız deneme), dönen günlük dosyası
+- Ölçümleri CSV'ye aktarma, dönen günlük dosyası
 
 - Çıkış durum / kontrol OID'leri sabit tablodan (9–16. çıkışlar .2.11.0–.2.18.0); Ayarlar'dan çıkış başına düzenlenebilir
 - Çıkış değerleri cihazda doğrulanan OID'lerden (akım .2, gerilim .3, güç .4, enerji .5, güç faktörü .7); eski ayarlar otomatik taşınır

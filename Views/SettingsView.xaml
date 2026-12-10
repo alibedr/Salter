@@ -66,13 +66,7 @@
                             </StackPanel>
                         </DockPanel>
 
-                        <Border Background="{DynamicResource AccentBgBrush}" CornerRadius="10" Padding="12,10" Margin="0,16,0,0"
-                                Visibility="{Binding IsSimulator, Converter={StaticResource BoolToVis}}">
-                            <TextBlock Text="Simülatör seçili: bağlantı ayarları yok. Kilitler, OID haritası ve kontrol değerleri simülatörde de denenebilir."
-                                       TextWrapping="Wrap" FontSize="13" />
-                        </Border>
-
-                        <Grid Margin="0,18,0,0" IsEnabled="{Binding IsDeviceEditable}">
+                        <Grid Margin="0,18,0,0">
                             <Grid.ColumnDefinitions>
                                 <ColumnDefinition Width="*" />
                                 <ColumnDefinition Width="16" />

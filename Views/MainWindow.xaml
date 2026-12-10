@@ -49,7 +49,7 @@
                     <StackPanel Orientation="Horizontal" Margin="0,4,12,4">
                         <TextBlock Text="IP" Style="{StaticResource FieldLabel}" Margin="0,0,8,0" VerticalAlignment="Center" />
                         <TextBox Style="{StaticResource IpInput}" Width="150" Text="{Binding IpText, UpdateSourceTrigger=PropertyChanged}"
-                                 IsEnabled="{Binding IsIpEditable}" ToolTip="{Binding IpError}" AutomationProperties.Name="PDU IP adresi">
+                                 ToolTip="{Binding IpError}" AutomationProperties.Name="PDU IP adresi">
                             <TextBox.InputBindings>
                                 <KeyBinding Key="Enter" Command="{Binding ConnectFromIpCommand}" />
                             </TextBox.InputBindings>

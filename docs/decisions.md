@@ -29,3 +29,4 @@ Bir karara ters düşen bir değişiklik önermeden önce nedenini okuyun ve ney
 | P5 | Yeniden başlatma değeri doğrulanana kadar 0 (düğme kapalı) | SET için yalnız 1 / 2 değerleri biliniyor |
 | P6 | Koyu tema varsayılan, açık tema düğmesi | İlk istem |
 | P7 | Arayüz dili Türkçe; çoklu dil şimdilik yok | Ürün sahibi kararı 09.12.2026 |
+| P8 | Simülatör (demo) cihaz listesinden kaldırıldı; sahte cihaz yalnız testlerde | Uygulama gerçek cihazda doğrulandı; listede gereksiz seçenek kalmasın (ürün sahibi, 10.12.2026) |

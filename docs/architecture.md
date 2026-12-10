@@ -8,7 +8,7 @@ Views (XAML, kontroller)          MainWindow, DashboardView, DiagnosticsView, Se
    │  bağlama (binding)
 ViewModels                        MainViewModel, OutletViewModel, DiagnosticsViewModel, SettingsViewModel
    │
-Services                          PduReader, PduController, PduPoller, SimulatedPdu, SettingsStore, Log, CsvExport, ErrorText
+Services                          PduReader, PduController, PduPoller, SettingsStore, Log, CsvExport, ErrorText
    │
 Snmp                              Ber, Oid, SnmpValue, SnmpMessage, UdpSnmpClient (ISnmpClient), SnmpSession
 Models (her katman kullanır)      AppSettings, DeviceSettings, OidMap, PduSnapshot, OutletReading, OutletStatus
@@ -23,7 +23,7 @@ Models (her katman kullanır)      AppSettings, DeviceSettings, OidMap, PduSnaps
 ## Akış
 
 1. `App.OnStartup`: kültür `tr-TR`, genel hata yakalayıcılar, ayarlar (`SettingsStore`), tema (`ThemeManager`).
-2. Kullanıcı "Bağlan"a basar → `MainViewModel.Connect`: IP doğrulanır, `ISnmpClient` (gerçek ya da simülatör),
+2. Kullanıcı "Bağlan"a basar → `MainViewModel.Connect`: IP doğrulanır, `ISnmpClient` (`UdpSnmpClient`; testlerde `ClientFactory` ile sahte cihaz),
    `PduReader`, `PduController`, `PduPoller` kurulur.
 3. `PduPoller` arka planda döner: her `PollMs`'de (varsayılan 2 s) tam okuma (`PduReader.ReadAllAsync`), detay paneli
    açıksa aradaki her `DetailPollMs`'de (1 s) yalnız o çıkış. Hata olursa artan beklemeyle (2 s → 30 s) yeniden dener.

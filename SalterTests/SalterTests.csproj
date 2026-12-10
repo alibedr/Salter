@@ -42,6 +42,7 @@
     <Compile Include="Program.cs" />
     <Compile Include="Check.cs" />
     <Compile Include="FakeAgent.cs" />
+    <Compile Include="SimulatedPdu.cs" />
     <Compile Include="SnmpTests.cs" />
     <Compile Include="PduTests.cs" />
     <Compile Include="AppTests.cs" />

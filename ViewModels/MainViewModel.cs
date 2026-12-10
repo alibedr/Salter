@@ -16,24 +16,15 @@ using Salter.Themes;
 
 namespace Salter.ViewModels
 {
-    /// <summary>Cihaz seçicideki bir satır: kayıtlı PDU ya da simülatör.</summary>
+    /// <summary>Cihaz seçicideki bir satır (kayıtlı PDU).</summary>
     public sealed class DeviceItem
     {
-        public DeviceItem(DeviceSettings settings, bool isSimulator)
+        public DeviceItem(DeviceSettings settings)
         {
             Settings = settings;
-            IsSimulator = isSimulator;
-        }
-
-        public static DeviceItem CreateSimulator()
-        {
-            var settings = new DeviceSettings { Name = "Simülatör (demo)", Ip = "", TimeoutMs = 2000, Retries = 0 };
-            settings.LockedOutlets.Add(1);
-            return new DeviceItem(settings, true);
         }
 
         public DeviceSettings Settings { get; private set; }
-        public bool IsSimulator { get; private set; }
         public string Name { get { return Settings.Name; } }
 
         public override string ToString()
@@ -105,8 +96,7 @@ namespace Salter.ViewModels
             _store = store;
             _dispatcher = Dispatcher.CurrentDispatcher;
 
-            Devices = new ObservableCollection<DeviceItem>(settings.Devices.Select(d => new DeviceItem(d, false)));
-            Devices.Add(DeviceItem.CreateSimulator());
+            Devices = new ObservableCollection<DeviceItem>(settings.Devices.Select(d => new DeviceItem(d)));
 
             Outlets = new ObservableCollection<OutletViewModel>(Enumerable.Range(1, AppSettings.OutletCount)
                 .Select(n => new OutletViewModel(n, SendCommandAsync, OpenDetail, ConfirmOff, ConfirmReboot)));
@@ -142,18 +132,18 @@ namespace Salter.ViewModels
         {
             var item = SelectedDevice;
             if (item == null) return null;
-            if (item.IsSimulator)
-                return new SnmpTarget { Host = "simülatör", Community = "", Version = SnmpVersion.V2c, TimeoutMs = 2000, Retries = 0 };
             SnmpTarget target = item.Settings.ToTarget();
             target.Host = (IpText ?? "").Trim();
             return target;
         }
 
+        /// <summary>Testlerin gerçek ağ yerine sahte cihaz (SalterTests.SimulatedPdu) takabilmesi için. Uygulamada null.</summary>
+        internal Func<ISnmpClient> ClientFactory { get; set; }
+
         internal ISnmpClient CreateClient()
         {
-            if (SelectedDevice != null && SelectedDevice.IsSimulator)
-                return new SimulatedPdu(_settings.Oids, _settings.OnValue, _settings.OffValue, _settings.RebootValue);
-            return new UdpSnmpClient();
+            Func<ISnmpClient> factory = ClientFactory;
+            return factory != null ? factory() : new UdpSnmpClient();
         }
 
         internal void SaveSettings()
@@ -180,10 +170,8 @@ namespace Salter.ViewModels
 
         internal void RefreshDeviceList(DeviceItem select)
         {
-            var simulator = Devices.FirstOrDefault(d => d.IsSimulator);
             Devices.Clear();
-            foreach (var d in _settings.Devices) Devices.Add(new DeviceItem(d, false));
-            Devices.Add(simulator ?? DeviceItem.CreateSimulator());
+            foreach (var d in _settings.Devices) Devices.Add(new DeviceItem(d));
             DeviceItem match = select == null ? null : Devices.FirstOrDefault(d => d.Settings == select.Settings);
             SelectDevice(match ?? Devices[0]);
         }
@@ -203,26 +191,21 @@ namespace Salter.ViewModels
             bool wasActive = IsActive;
             if (wasActive) Disconnect(true);
             _selectedDevice = item;
-            IpText = item.IsSimulator ? "simülatör" : item.Settings.Ip;
+            IpText = item.Settings.Ip;
             IpError = null;
-            if (!item.IsSimulator)
+            int index = _settings.Devices.IndexOf(item.Settings);
+            if (index >= 0 && index != _settings.LastDevice)
             {
-                int index = _settings.Devices.IndexOf(item.Settings);
-                if (index >= 0 && index != _settings.LastDevice)
-                {
-                    _settings.LastDevice = index;
-                    SaveSettings();
-                }
+                _settings.LastDevice = index;
+                SaveSettings();
             }
             ApplyDeviceToOutlets();
             ResetReadings();
-            Raise("SelectedDevice", "IsSimulatorSelected", "IsIpEditable", "FooterProtocolText", "FooterTimeoutText", "PduInfoText");
+            Raise("SelectedDevice", "FooterProtocolText", "FooterTimeoutText", "PduInfoText");
             SettingsPage.Load();
             if (wasActive) Connect();
         }
 
-        public bool IsSimulatorSelected { get { return _selectedDevice != null && _selectedDevice.IsSimulator; } }
-        public bool IsIpEditable { get { return !IsSimulatorSelected; } }
 
         public string IpText
         {
@@ -339,7 +322,6 @@ namespace Salter.ViewModels
         {
             get
             {
-                if (IsSimulatorSelected) return "Simülatör · gerçek cihaz yok";
                 var d = _selectedDevice == null ? null : _selectedDevice.Settings;
                 if (d == null) return "";
                 return "ATEN · " + d.Ip + " · SNMP " + (d.Version == SnmpVersion.V1 ? "v1" : "v2c");
@@ -578,7 +560,6 @@ namespace Salter.ViewModels
         {
             get
             {
-                if (IsSimulatorSelected) return "Simülatör · gerçek cihaz yok";
                 var d = _selectedDevice == null ? null : _selectedDevice.Settings;
                 if (d == null) return "";
                 return "SNMP " + (d.Version == SnmpVersion.V1 ? "v1" : "v2c") + " · UDP " + d.Port;
@@ -590,7 +571,7 @@ namespace Salter.ViewModels
             get
             {
                 var d = _selectedDevice == null ? null : _selectedDevice.Settings;
-                if (d == null || IsSimulatorSelected) return "";
+                if (d == null) return "";
                 return "Zaman aşımı " + d.TimeoutMs + " ms · " + d.Retries + " tekrar";
             }
         }
@@ -614,22 +595,19 @@ namespace Salter.ViewModels
         {
             DeviceItem item = SelectedDevice;
             if (item == null) return;
-            if (!item.IsSimulator)
+            string error = IpAddressText.Validate(IpText);
+            IpError = error;
+            if (error != null)
             {
-                string error = IpAddressText.Validate(IpText);
-                IpError = error;
-                if (error != null)
-                {
-                    ShowToast(error, true);
-                    return;
-                }
-                string ip = IpText.Trim();
-                if (item.Settings.Ip != ip)
-                {
-                    item.Settings.Ip = ip;
-                    SaveSettings();
-                    Raise("PduInfoText");
-                }
+                ShowToast(error, true);
+                return;
+            }
+            string ip = IpText.Trim();
+            if (item.Settings.Ip != ip)
+            {
+                item.Settings.Ip = ip;
+                SaveSettings();
+                Raise("PduInfoText");
             }
 
             Disconnect(true);
@@ -689,7 +667,7 @@ namespace Salter.ViewModels
                 if (!_everConnected)
                 {
                     _everConnected = true;
-                    ShowToast(IsSimulatorSelected ? "Simülatöre bağlanıldı." : host + " adresine bağlanıldı.", false);
+                    ShowToast(host + " adresine bağlanıldı.", false);
                 }
                 else if (previous == ConnectionState.Reconnecting)
                 {
@@ -845,11 +823,6 @@ namespace Salter.ViewModels
 
         private void OpenWeb()
         {
-            if (IsSimulatorSelected)
-            {
-                ShowToast("Simülatörün web arayüzü yok.", false);
-                return;
-            }
             string error = IpAddressText.Validate(IpText);
             if (error != null)
             {

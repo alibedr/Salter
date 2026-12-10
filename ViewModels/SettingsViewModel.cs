@@ -93,14 +93,12 @@ namespace Salter.ViewModels
             RevertCommand = new RelayCommand(() => { Load(); _main.ShowToast("Değişiklikler geri alındı.", false); });
             DefaultOidsCommand = new RelayCommand(DefaultOids);
             AddDeviceCommand = new RelayCommand(AddDevice);
-            RemoveDeviceCommand = new RelayCommand(RemoveDevice, () => !IsSimulator && _main.AppSettings.Devices.Count > 1);
+            RemoveDeviceCommand = new RelayCommand(RemoveDevice, () => _main.AppSettings.Devices.Count > 1);
             OpenLogFolderCommand = new RelayCommand(OpenLogFolder);
         }
 
         private DeviceSettings Device { get { return _main.SelectedDevice == null ? null : _main.SelectedDevice.Settings; } }
 
-        public bool IsSimulator { get { return _main.IsSimulatorSelected; } }
-        public bool IsDeviceEditable { get { return !IsSimulator; } }
 
         public string Name { get { return _name; } set { Set(ref _name, value); } }
         public string Ip { get { return _ip; } set { Set(ref _ip, value); } }
@@ -171,7 +169,6 @@ namespace Salter.ViewModels
             ChunkSize = Str(s.ChunkSize);
             DetailPollMs = Str(s.DetailPollMs);
             Errors = null;
-            Raise("IsSimulator", "IsDeviceEditable");
             RemoveDeviceCommand.RaiseCanExecuteChanged();
         }
 
@@ -183,7 +180,6 @@ namespace Salter.ViewModels
 
             // Önce her şeyi denetle, sonra yaz: yarım kayıt olmasın
             int port = 0, timeout = 0, retries = 0, poll = 0;
-            if (!IsSimulator)
             {
                 if (string.IsNullOrWhiteSpace(Name)) errors.Add("Cihaz adı boş olamaz.");
                 string ipError = IpAddressText.Validate(Ip);
@@ -226,7 +222,7 @@ namespace Salter.ViewModels
                 return;
             }
 
-            if (!IsSimulator && d != null)
+            if (d != null)
             {
                 d.Name = Name.Trim();
                 d.Ip = Ip.Trim();
@@ -278,7 +274,7 @@ namespace Salter.ViewModels
             var device = new DeviceSettings { Name = "PDU " + (_main.AppSettings.Devices.Count + 1) };
             _main.AppSettings.Devices.Add(device);
             _main.SaveSettings();
-            _main.RefreshDeviceList(new DeviceItem(device, false));
+            _main.RefreshDeviceList(new DeviceItem(device));
             Load();
             _main.ShowToast("Yeni cihaz eklendi; IP adresini girip kaydedin.", false);
         }
@@ -286,7 +282,7 @@ namespace Salter.ViewModels
         private void RemoveDevice()
         {
             DeviceSettings d = Device;
-            if (d == null || IsSimulator || _main.AppSettings.Devices.Count <= 1) return;
+            if (d == null || _main.AppSettings.Devices.Count <= 1) return;
             _main.AskConfirm("Cihaz silinsin mi?", "\"" + d.Name + "\" (" + d.Ip + ") cihaz listesinden kaldırılacak.", "Evet, sil", () =>
             {
                 _main.AppSettings.Devices.Remove(d);

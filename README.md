@@ -14,7 +14,6 @@ Windows masaüstü uygulaması.
 
 - **Bağlanma:** Üst çubuğa PDU'nun IP adresini yazıp **Bağlan**'a (ya da Enter'a) basın. Bağlantı durumu yanındaki
   rozette görünür; bağlantı koparsa uygulama kendiliğinden yeniden dener.
-- **Denemek için:** Cihaz listesinden **Simülatör (demo)**'yu seçip bağlanın; gerçek cihaz olmadan her şey denenebilir.
 - **Pano:** Üstte PDU'nun toplam akım, gerilim, güç ve enerji değerleri; altta 16 çıkışın kartları (2 saniyede bir
   yenilenir). Filtreyle yalnız açık, kapalı ya da uyarıdaki çıkışlar gösterilebilir.
 - **Aç / Kapat:** Karttaki düğme. Kapatma onay ister. Kilitli çıkışlar (Ayarlar) arayüzden değiştirilemez.

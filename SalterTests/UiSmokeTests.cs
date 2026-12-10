@@ -79,7 +79,11 @@ namespace SalterTests
 
             var settings = new AppSettings();
             SettingsStore.Normalize(settings);
+            settings.Devices[0].Name = "Test PDU";
+            settings.Devices[0].LockedOutlets.Add(1);
             var vm = new MainViewModel(settings, null);
+            // Gerçek ağ yerine sahte cihaz (uygulamada simülatör yok)
+            vm.ClientFactory = () => new SimulatedPdu(settings.Oids, settings.OnValue, settings.OffValue, settings.RebootValue);
             var window = new MainWindow(vm) { Width = 1440, Height = 940, WindowStartupLocation = WindowStartupLocation.Manual, Left = 0, Top = 0 };
             try
             {
@@ -87,14 +91,14 @@ namespace SalterTests
                 Pump(300);
                 Shot(window, "00_baslangic");
 
-                vm.SelectedDevice = vm.Devices.Last(d => d.IsSimulator);
+                vm.IpText = "10.0.0.1";
                 vm.ConnectCommand.Execute(null);
                 Pump(2500);
-                Check.True(vm.ConnectionText.StartsWith("Bağlı"), "simülatöre bağlanmalı, durum: " + vm.ConnectionText);
+                Check.True(vm.ConnectionText.StartsWith("Bağlı"), "sahte cihaza bağlanmalı, durum: " + vm.ConnectionText);
                 Check.Equal("Core-Switch-01", vm.Outlets[0].Name, "çıkış 1 adı okundu");
                 Check.True(vm.Outlets[1].Current.HasValue && vm.Outlets[1].Current.Value > 0.1, "çıkış 2 akımı okundu");
                 Check.Equal("PDU-SIMULATOR", vm.PduName, "PDU adı");
-                Check.True(vm.Outlets[0].IsLocked, "simülatörde çıkış 1 kilitli");
+                Check.True(vm.Outlets[0].IsLocked, "çıkış 1 kilitli");
                 Check.Equal("{taban}.2.2.0", vm.Outlets[0].StatusOidShort, "kartta çıkış 1 OID'i");
                 Check.Equal("{taban}.2.11.0", vm.Outlets[8].StatusOidShort, "kartta çıkış 9 OID'i (.2.10 atlanır)");
                 Check.Equal(OidMap.DefaultBase + ".2.18.0", vm.Outlets[15].StatusOid, "çıkış 16 tam OID");

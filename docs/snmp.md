@@ -103,7 +103,8 @@ Durum OID'ine Integer32 yazılır: açma 2, kapatma 1 (Ayarlar › Kontrol değe
 doğrulanana kadar 0'dır ve düğme kapalıdır. Kilitli çıkışa komut gönderilmez. Yazma reddi (`noAccess`, `readOnly`,
 `notWritable`, `authorizationError`) kullanıcıya "Community adının yazma yetkisi olduğundan emin olun" diye bildirilir.
 
-## Simülatör
+## Sahte cihaz (yalnız testler)
 
-Cihaz seçicideki "Simülatör (demo)": `SimulatedPdu`, OID haritasına göre değer üretir, güçleri oynatır, açma
-komutunda önce "Bekliyor" sonra "Açık" olur. Ölçeği 1 olmayan alanlar tamsayı, diğerleri metin döner.
+`SalterTests/SimulatedPdu.cs`: OID haritasına göre değer üretir, güçleri oynatır, açma komutunda önce "Bekliyor" sonra
+"Açık" olur. Uygulamada yoktur (ürün sahibi kararı P8); testler ve arayüz duman testi
+`MainViewModel.ClientFactory` ile gerçek UDP istemcisi yerine bunu takar.

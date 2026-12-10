@@ -7,10 +7,10 @@ using System.Threading.Tasks;
 using Salter.Models;
 using Salter.Snmp;
 
-namespace Salter.Services
+namespace SalterTests
 {
     /// <summary>
-    /// Cihaz olmadan denemek için sahte PDU. Gerçek istemcinin yerine geçer (<see cref="ISnmpClient"/>):
+    /// Testler için sahte PDU (uygulamada yok; arayüz duman testi bununla çalışır). Gerçek istemcinin yerine geçer (<see cref="ISnmpClient"/>):
     /// OID haritasına göre değer üretir, güçleri hafifçe oynatır, durum OID'ine yazılan açma / kapatma komutlarını uygular.
     /// Ölçek 1 olmayan alanlar tamsayı (değer ÷ ölçek), diğerleri metin olarak döner — gerçek cihazdaki iki biçimi de dener.
     /// </summary>

@@ -122,7 +122,6 @@
     <Compile Include="Services\PduReader.cs" />
     <Compile Include="Services\PduController.cs" />
     <Compile Include="Services\PduPoller.cs" />
-    <Compile Include="Services\SimulatedPdu.cs" />
     <Compile Include="Services\CsvExport.cs" />
     <Compile Include="Themes\ThemeManager.cs" />
     <Compile Include="ViewModels\ObservableObject.cs" />

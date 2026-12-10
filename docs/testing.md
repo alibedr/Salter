@@ -18,11 +18,12 @@ kalırsa paket oluşmaz.
 | `PduTests.cs` | Durum eşlemesi, varsayılan OID haritası, şablon doğrulama, okuyucu (ölçek, gruplama, hata yalıtımı, v1 noSuchName, tooBig, metin değer, yanıtsız cihaz), kontrol (SET değeri ve OID, kilit, yazma reddi, yeniden başlatma), simülatör, yoklama (bekleme süreleri, yeniden bağlanma, odak çıkışı) |
 | `AppTests.cs` | Ayar kaydet / yükle (community şifreli), bozuk dosya, normalleştirme, sayı alanları, IP denetimi, CSV, tanılama yorumları, çıkış görünüm modeli (düğme durumları, grafik geçmişi) |
 | `UiSmokeTests.cs` | Arayüz duman testi (aşağıda) |
+| `SimulatedPdu.cs` | Yaşayan sahte PDU (değerler oynar, aç / kapat uygulanır); yalnız testlerde |
 | `FakeAgent.cs` | Bellek içi sahte SNMP ajanı: v1 / v2c davranışı, tooBig, sessiz, SET hatası |
 
 ## Arayüz duman testi
 
-`Arayuz_TumEkranlarSimulatorleAcilir` gerçek pencereyi simülatörle açar: pano, detay paneli, onay, kapatma, filtre,
+`Arayuz_TumEkranlarSimulatorleAcilir` gerçek pencereyi sahte cihazla (`SimulatedPdu`, `MainViewModel.ClientFactory`) açar: pano, detay paneli, onay, kapatma, filtre,
 açık tema, tanılama WALK, ayarlar ve dar pencere. XAML hatası, eksik kaynak, beklenmeyen hata ya da bağlama yol hatası
 (`BindingExpression path error`) testi düşürür. Her adımın ekran görüntüsü `Ekranlar/` klasörüne yazılır; CI bunları
 dal ön sürümüne `ekranlar.zip` olarak ekler. Geliştirici arayüzü derlemeden bu dosyadan görebilir.

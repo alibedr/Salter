@@ -123,14 +123,11 @@ namespace Salter.ViewModels
                 _main.ShowToast(error, true);
                 return Task.FromResult(0);
             }
-            if (!_main.IsSimulatorSelected)
+            string ipError = IpAddressText.Validate(_main.IpText);
+            if (ipError != null)
             {
-                string ipError = IpAddressText.Validate(_main.IpText);
-                if (ipError != null)
-                {
-                    _main.ShowToast(ipError, true);
-                    return Task.FromResult(0);
-                }
+                _main.ShowToast(ipError, true);
+                return Task.FromResult(0);
             }
             if (_operation == "set")
             {
