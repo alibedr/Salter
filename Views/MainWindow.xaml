@@ -26,9 +26,33 @@
                 </Grid.ColumnDefinitions>
 
                 <StackPanel Orientation="Horizontal" VerticalAlignment="Center">
-                    <Border Width="36" Height="36" CornerRadius="10" Background="{DynamicResource AccentBrush}" TextElement.Foreground="{DynamicResource AccentInkBrush}">
-                        <v:Icon Data="{StaticResource IcZap}" Size="20" HorizontalAlignment="Center" VerticalAlignment="Center" />
-                    </Border>
+                    <!-- Uygulama simgesi (docs/simge.svg ile aynı çizim: topraklı priz, kehribar) -->
+                    <Viewbox Width="38" Height="38" ToolTip="Şalter">
+                        <Canvas Width="256" Height="256">
+                            <Rectangle Canvas.Left="8" Canvas.Top="8" Width="240" Height="240" RadiusX="56" RadiusY="56">
+                                <Rectangle.Fill>
+                                    <LinearGradientBrush StartPoint="0,0" EndPoint="0,1">
+                                        <GradientStop Color="#2A251B" Offset="0" />
+                                        <GradientStop Color="#100E09" Offset="1" />
+                                    </LinearGradientBrush>
+                                </Rectangle.Fill>
+                            </Rectangle>
+                            <Ellipse Canvas.Left="40" Canvas.Top="40" Width="176" Height="176">
+                                <Ellipse.Fill>
+                                    <LinearGradientBrush StartPoint="0,0" EndPoint="0.35,1">
+                                        <GradientStop Color="#FFD978" Offset="0" />
+                                        <GradientStop Color="#F09A16" Offset="1" />
+                                    </LinearGradientBrush>
+                                </Ellipse.Fill>
+                            </Ellipse>
+                            <Ellipse Canvas.Left="66" Canvas.Top="66" Width="124" Height="124" Fill="#3A2200" Opacity="0.14" />
+                            <Ellipse Canvas.Left="84" Canvas.Top="114" Width="28" Height="28" Fill="#3A2200" />
+                            <Ellipse Canvas.Left="144" Canvas.Top="114" Width="28" Height="28" Fill="#3A2200" />
+                            <Rectangle Canvas.Left="114" Canvas.Top="40" Width="28" Height="22" RadiusX="6" RadiusY="6" Fill="#3A2200" />
+                            <Rectangle Canvas.Left="114" Canvas.Top="194" Width="28" Height="22" RadiusX="6" RadiusY="6" Fill="#3A2200" />
+                            <Ellipse Canvas.Left="187" Canvas.Top="47" Width="22" Height="22" Fill="#4CD964" />
+                        </Canvas>
+                    </Viewbox>
                     <StackPanel Margin="12,0,20,0" VerticalAlignment="Center">
                         <TextBlock Text="Şalter" FontSize="16" FontWeight="Bold" />
                         <TextBlock Text="ATEN PDU Yönetimi" Style="{StaticResource MutedText}" />
