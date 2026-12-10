@@ -157,7 +157,8 @@
     </Style>
 
     <!-- ======================================================== Kart -->
-    <!-- Gölge ayrı bir arka plan katmanında: yazılar bulanıklaşmaz, içerik değişince gölge yeniden çizilmez -->
+    <!-- Gölge efekt (DropShadowEffect) değil, kartın altında iki yarı saydam katman: panoda 20+ kart var ve efekt
+         kaydırırken her karede yeniden hesaplanıyordu (uzak masaüstü / yazılımla çizimde belirgin takılma). -->
     <Style x:Key="Card" TargetType="ContentControl">
         <Setter Property="Padding" Value="18" />
         <Setter Property="Focusable" Value="False" />
@@ -166,7 +167,9 @@
             <Setter.Value>
                 <ControlTemplate TargetType="ContentControl">
                     <Grid>
-                        <Border Background="{DynamicResource CardBrush}" CornerRadius="14" Effect="{DynamicResource CardShadow}" />
+                        <Border Margin="-1,0,-1,-4" CornerRadius="16" Background="{DynamicResource CardShadowBrush}" />
+                        <Border Margin="0,0,0,-2" CornerRadius="15" Background="{DynamicResource CardShadowBrush}" />
+                        <Border Background="{DynamicResource CardBrush}" CornerRadius="14" />
                         <Border BorderBrush="{DynamicResource LineBrush}" BorderThickness="1" CornerRadius="14" Padding="{TemplateBinding Padding}">
                             <ContentPresenter />
                         </Border>

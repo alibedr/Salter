@@ -52,6 +52,7 @@
     <sys:Double x:Key="HoverOpacity">0.07</sys:Double>
     <sys:Double x:Key="PressedOpacity">0.13</sys:Double>
     <sys:Boolean x:Key="IsDarkTheme">True</sys:Boolean>
-    <DropShadowEffect x:Key="CardShadow" BlurRadius="22" ShadowDepth="4" Direction="270" Color="#000000" Opacity="0.35" />
+    <!-- Kart gölgesi efektsiz: iki yarı saydam katman (Styles.xaml, Card). Kaydırmada her kare yeniden bulanıklaştırılmaz. -->
+    <SolidColorBrush x:Key="CardShadowBrush" Color="#000000" Opacity="0.16" />
     <DropShadowEffect x:Key="PopupShadow" BlurRadius="40" ShadowDepth="10" Direction="270" Color="#000000" Opacity="0.5" />
 </ResourceDictionary>

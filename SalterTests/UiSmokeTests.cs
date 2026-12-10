@@ -177,6 +177,7 @@ namespace SalterTests
                 vm.ToggleThemeCommand.Execute(null);
                 Pump(500);
                 Shot(window, "06_pano_acik");
+                MeasureScroll(window, "açık");
                 vm.ToggleThemeCommand.Execute(null);
 
                 vm.IsDiagnostics = true;
