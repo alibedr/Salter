@@ -24,8 +24,10 @@ Windows masaüstü uygulaması.
 - **CSV:** Son 10 dakikanın ölçümleri Excel'in açabileceği CSV dosyasına aktarılır.
 - **Tanılama:** Cihaza istenen OID ile GET / GETNEXT / WALK / SET gönderip ham yanıtı görür. Bir değer yanlış ya da
   boş görünüyorsa önce buradan bakın.
-- **Ayarlar:** Cihaz (IP, community, SNMP sürümü, zaman aşımı), kilitli çıkışlar, OID haritası ve ölçekler, kontrol
-  değerleri, akım uyarı eşiği. Birden çok PDU eklenebilir.
+- **Ayarlar › Cihazlar:** PDU listesi ve seçili cihazın ayarları (IP, community, SNMP sürümü, kilitli çıkışlar).
+  "Cihaz ekle" ile yeni PDU eklenir, "Bağlantıyı test et" kaydetmeden dener. Üst çubuğa yeni bir IP yazıp bağlanırsanız
+  bu IP'nin kaydedilmesi ya da yeni cihaz olarak eklenmesi sorulur.
+- **Ayarlar › OID haritası / Genel:** OID'ler ve ölçekler, kontrol değerleri, akım uyarı eşiği (tüm cihazlar için ortak).
 
 Ayarlar `%APPDATA%\Salter\ayarlar.xml`, günlükler `%APPDATA%\Salter\logs\` klasöründedir.
 

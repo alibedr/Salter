@@ -9,6 +9,7 @@
 - Koyu / açık tema, cihazın web arayüzünü açma
 - Tanılama sayfası: GET / GETNEXT / WALK / SET ile cihazın ham yanıtları
 - Ayarlar: birden çok cihaz, OID haritası ve ölçekler, kontrol değerleri, akım uyarı eşiği
+- Birden çok PDU: Ayarlar'da cihaz listesi, cihaz ekleme / silme, bağlantı testi, son bağlantı durumu
 - Ölçümleri CSV'ye aktarma, dönen günlük dosyası
 
 - Çıkış durum / kontrol OID'leri sabit tablodan (9–16. çıkışlar .2.11.0–.2.18.0); Ayarlar'dan çıkış başına düzenlenebilir

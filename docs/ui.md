@@ -34,7 +34,14 @@ Tasarım önce bir tasarım tuvalinde (pano, detay paneli, açık tema, tanılam
 - **Onay penceresi:** kapatma, yeniden başlatma, tanılamadan SET ve cihaz silme için. Odak güvenli seçenekte (Vazgeç).
 - **Bildirimler:** sağ altta, kendiliğinden kaybolur; arayüzü kilitlemez.
 - **Tanılama:** GET / GETNEXT / WALK / SET, ham yanıt tablosu, yorum sütunu, kopyala / kaydet.
-- **Ayarlar:** cihaz, kilitli çıkışlar, OID haritası, kontrol değerleri, günlük klasörü.
+- **Ayarlar** (üç sekme):
+  - **Cihazlar:** solda cihaz listesi (ad, IP, SNMP sürümü, kilit sayısı, son bağlantı; satırdan Bağlan ve onaylı
+    Sil), sağda seçili cihazın formu (ad, IP, community, sürüm, Gelişmiş: port / zaman aşımı / tekrar / yoklama,
+    kilitli çıkışlar cihazdan okunan adlarıyla). "Cihaz ekle" boş form açar; cihaz ancak Ekle'ye basınca kaydedilir.
+    "Bağlantıyı test et" kaydetmeden PDU adını okur. Aynı IP iki kez eklenmez.
+  - **OID haritası** ve **Genel** (kontrol değerleri, eşikler, günlük): tüm cihazlar için ortak, alttaki Kaydet ile.
+- **Üst çubukta yeni IP:** kayıtlı olmayan bir IP ile bağlanınca sorulur: seçili cihaza kaydet / yeni cihaz olarak
+  ekle / kaydetmeden bağlan (odak: kaydetmeden bağlan). IP başka bir kayıtlı cihazınsa soru sorulmadan o cihaza geçilir.
 
 Klavye: Tab ile gezinme, odakta vurgu çerçevesi, IP kutusunda Enter = bağlan, OID kutusunda Enter = gönder,
 Esc = panel / pencere kapat. Pencere en küçük 1024 × 660; üst çubuk dar pencerede iki satıra iner.
