@@ -62,7 +62,7 @@ namespace SalterTests
             Check.Equal(B + ".2.1.1.4.3", map.Resolve(OidField.OutletPower, 3).ToString(), "çıkış 3 gücü");
             Check.Equal(B + ".2.1.1.5.9", map.Resolve(OidField.OutletEnergy, 9).ToString(), "çıkış 9 enerjisi");
             Check.Equal(B + ".2.1.1.7.12", map.Resolve(OidField.OutletPowerFactor, 12).ToString(), "çıkış 12 güç faktörü");
-            Check.True(!map.IsDefined(OidField.OutletName, 1), "çıkış adı yeri bilinmiyor: okunmaz");
+            Check.Equal(B + ".2.10.1.2.7", map.Resolve(OidField.OutletName, 7).ToString(), "çıkış 7 adı (ayrı tablo)");
             Check.Equal(B + ".2.2.0", map.Resolve(OidField.OutletStatus, 1).ToString(), "çıkış 1 durumu");
             Check.Equal(0, map.Validate(AppSettings.OutletCount).Count, "varsayılan harita geçerli");
         }
@@ -167,13 +167,32 @@ namespace SalterTests
         [Test]
         public async Task Okuma_BosSablonluAlanIstenmez()
         {
-            OidMap map = OidMap.CreateDefault(); // çıkış adı şablonu boş
+            OidMap map = OidMap.CreateDefault();
+            map.Entries.First(e => e.Field == OidField.OutletName).Template = ""; // boş = okunmaz
             var agent = FakeAgent.ForMap(map, (field, n) => field == OidField.PduName ? SnmpValue.FromString("PDU") : SnmpValue.FromString("1.00"));
             var reader = new PduReader(agent, map, 16, 20);
             PduSnapshot s = await reader.ReadAllAsync(FakeAgent.Target(SnmpVersion.V2c), CancellationToken.None);
             Check.Null(s.Outlets[0].Name, "ad okunmadı");
             Check.Equal(0, s.MissingValues, "boş şablon eksik sayılmaz");
             Check.Equal(101, agent.Received.Sum(r => r.VarBinds.Count), "5 toplam + 16 × 6 OID istendi (ad yok)");
+        }
+
+        [Test]
+        public async Task Okuma_AdiOlmayanCikisBosMetinDoner()
+        {
+            OidMap map = OidMap.CreateDefault();
+            var agent = FakeAgent.ForMap(map, (field, n) =>
+                field == OidField.OutletName ? SnmpValue.FromString(n <= 3 || n == 14 || n == 15 ? "Sunucu-" + n : "")
+                : field == OidField.PduName ? SnmpValue.FromString("PDU") : SnmpValue.FromString("1.00"));
+            var reader = new PduReader(agent, map, 16, 20);
+            PduSnapshot s = await reader.ReadAllAsync(FakeAgent.Target(SnmpVersion.V2c), CancellationToken.None);
+            Check.Equal("Sunucu-2", s.Outlets[1].Name, "adı olan çıkış");
+            Check.Equal("", s.Outlets[4].Name, "adı olmayan çıkış boş metin");
+            Check.Equal(0, s.MissingValues, "boş ad eksik değer değil");
+
+            var vm = new Salter.ViewModels.OutletViewModel(5, (o, c) => Task.FromResult(0), o => { }, o => { }, o => { });
+            vm.Update(s.Outlets[4], true);
+            Check.Equal("Çıkış 5", vm.Name, "boş adda kartta numara yazar");
         }
 
         [Test]

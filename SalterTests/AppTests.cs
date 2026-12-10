@@ -125,7 +125,7 @@ namespace SalterTests
             s.Oids.Entries.First(e => e.Field == OidField.OutletPowerFactor).Template = "{taban}.2.1.1.70.{n}"; // kullanıcı değiştirmiş
             SettingsStore.Normalize(s);
             Check.Equal(OidMap.CurrentVersion, s.Oids.Version, "sürüm güncellendi");
-            Check.Equal("", s.Oids.Get(OidField.OutletName).Template, "ad: okunmaz");
+            Check.Equal("{taban}.2.10.1.2.{n}", s.Oids.Get(OidField.OutletName).Template, "ad: ayrı tablo");
             Check.Equal("{taban}.2.1.1.2.{n}", s.Oids.Get(OidField.OutletCurrent).Template, "akım .2");
             Check.Equal("{taban}.2.1.1.3.{n}", s.Oids.Get(OidField.OutletVoltage).Template, "gerilim .3");
             Check.Equal("{taban}.2.1.1.4.{n}", s.Oids.Get(OidField.OutletPower).Template, "güç .4");
@@ -139,6 +139,22 @@ namespace SalterTests
             s.Oids.Entries.First(e => e.Field == OidField.OutletCurrent).Template = "{taban}.2.1.1.3.{n}";
             store.Save(s);
             Check.Equal("{taban}.2.1.1.3.{n}", store.Load().Oids.Get(OidField.OutletCurrent).Template, "yeni sürümde kullanıcının seçimi korunur");
+        }
+
+        [Test]
+        public void Ayar_Surum2AdSablonuTasinir()
+        {
+            var s = new AppSettings();
+            s.Oids.Version = 2;
+            s.Oids.Entries.First(e => e.Field == OidField.OutletName).Template = "";
+            SettingsStore.Normalize(s);
+            Check.Equal("{taban}.2.10.1.2.{n}", s.Oids.Get(OidField.OutletName).Template, "boş ad şablonu yeni yere");
+
+            var t = new AppSettings();
+            t.Oids.Version = 2;
+            t.Oids.Entries.First(e => e.Field == OidField.OutletName).Template = "{taban}.9.9.{n}";
+            SettingsStore.Normalize(t);
+            Check.Equal("{taban}.9.9.{n}", t.Oids.Get(OidField.OutletName).Template, "kullanıcının yazdığı korunur");
         }
 
         [Test]

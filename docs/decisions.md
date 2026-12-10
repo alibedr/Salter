@@ -15,6 +15,7 @@ Bir karara ters düşen bir değişiklik önermeden önce nedenini okuyun ve ney
 | D7 | Ayarlar XML (`%APPDATA%\Salter\ayarlar.xml`), community DPAPI ile şifreli | Program Files yazılamaz; yazma community'si bir paroladır | `appsettings.json` exe yanında; düz metin | Mimari |
 | D9 | Çıkış durum / kontrol OID'leri sabit tablo (16 satır), formül değil | `{taban}.2.10` enerji tablosu olduğu için numaralandırma 10'u atlar (çıkış 9 → .2.11.0); istisna formülde saklanırsa gözden kaçar | `{taban}.2.{n+1}.0` formülü (9–16 için yanlış) | Ürün sahibi, 09.12.2026 |
 | D10 | Çıkış sütunları cihazda doğrulanan dizilim (.2 akım, .3 gerilim, .4 güç, .5 enerji, .7 PF); harita sürümlü, eski kayıtlar taşınır | İlk liste bir sütun kaymıştı; WALK ve web arayüzü karşılaştırması gerçek dizilimi gösterdi | İlk liste; konumla (sıra ile) eşleme — Şalter değerleri OID ile eşler | Ürün sahibi, 09.12.2026 |
+| D11 | Çıkış adları `{taban}.2.10.1.2.n`'den; boş ad → "Çıkış n" | Tanılama WALK'unda adlar burada, web arayüzüyle aynı; `.2.1.1.2.n` akımdır | Eski koddaki `.2.1.1.2.n` (ad sanılıyordu); yerel ad girme | Ürün sahibi, 10.12.2026 |
 | D8 | Kendi test koşucusu, arayüz duman testi + ekran görüntüleri | Vision ile aynı düzen; Linux'taki geliştirici arayüzü derlemeden görebilsin | Test çatısı paketi | Oturum kararı 09.12.2026 |
 
 ## Ürün ve arayüz

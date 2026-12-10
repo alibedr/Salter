@@ -77,8 +77,9 @@ namespace Salter.Models
         /// Varsayılan haritanın sürümü. Eski sürümle kaydedilmiş ayarlar yüklenirken, kullanıcının değiştirmediği
         /// (eski varsayılanla aynı kalan) şablonlar yeni varsayılana taşınır (<see cref="Migrate"/>).
         /// 1: ilk liste (sütunlar bir kaymış). 2: cihazda doğrulanan dizilim (09.12.2026).
+        /// 3: çıkış adları {taban}.2.10.1.2.n (cihazda doğrulandı, 10.12.2026).
         /// </summary>
-        public const int CurrentVersion = 2;
+        public const int CurrentVersion = 3;
 
         public OidMap()
         {
@@ -142,8 +143,8 @@ namespace Salter.Models
 
         /// <summary>
         /// Cihazda doğrulanan çıkış tablosu ({taban}.2.1.1.X.n): 2 akım, 3 gerilim, 4 güç, 5 enerji, 6 bilinmiyor
-        /// (tamsayı), 7 güç faktörü. Çıkış adı bu tabloda yok: yeri bulunana kadar şablon boş (okunmaz, kartta
-        /// "Çıkış n" yazar).
+        /// (tamsayı), 7 güç faktörü. Çıkış adları ayrı tabloda: {taban}.2.10.1.2.n (ad verilmemiş çıkışta boş metin,
+        /// kartta "Çıkış n" yazar).
         /// </summary>
         public static IEnumerable<OidEntry> DefaultEntries()
         {
@@ -152,7 +153,7 @@ namespace Salter.Models
             yield return new OidEntry(OidField.TotalVoltage, "{taban}.1.3.1.3.1", 1);
             yield return new OidEntry(OidField.TotalPower, "{taban}.1.3.1.4.1", 1);
             yield return new OidEntry(OidField.TotalEnergy, "{taban}.1.3.1.5.1", 1);
-            yield return new OidEntry(OidField.OutletName, "", 1);
+            yield return new OidEntry(OidField.OutletName, "{taban}.2.10.1.2.{n}", 1);
             yield return new OidEntry(OidField.OutletCurrent, "{taban}.2.1.1.2.{n}", 1);
             yield return new OidEntry(OidField.OutletVoltage, "{taban}.2.1.1.3.{n}", 1);
             yield return new OidEntry(OidField.OutletPower, "{taban}.2.1.1.4.{n}", 1);
@@ -171,6 +172,12 @@ namespace Salter.Models
             { OidField.OutletEnergy, "{taban}.2.10.1.2.{n}" }
         };
 
+        /// <summary>Sürüm 2'nin farklı olan varsayılanları (sürüm 1'den taşırken ara adım).</summary>
+        private static readonly Dictionary<OidField, string> Version2Templates = new Dictionary<OidField, string>
+        {
+            { OidField.OutletName, "" }
+        };
+
         /// <summary>
         /// Eski sürümle kaydedilmiş haritayı günceller: eski varsayılanla aynı kalan şablon yeni varsayılana geçer,
         /// kullanıcının elle değiştirdiği şablon korunur. Değişiklik olduysa true.
@@ -187,9 +194,21 @@ namespace Salter.Models
                     if (!Version1Templates.TryGetValue(entry.Field, out old)) continue;
                     if (string.Equals((entry.Template ?? "").Trim(), old, StringComparison.Ordinal))
                     {
-                        entry.Template = DefaultEntries().First(e => e.Field == entry.Field).Template;
+                        entry.Template = Version2Templates.ContainsKey(entry.Field)
+                            ? Version2Templates[entry.Field]
+                            : DefaultEntries().First(e => e.Field == entry.Field).Template;
                         changed = true;
                     }
+                }
+            }
+            if (Version < 3)
+            {
+                // Sürüm 2'de çıkış adının yeri bilinmiyordu (boş şablon): kullanıcı bir şey yazmadıysa yeni yere geçer
+                OidEntry name = Entries.FirstOrDefault(e => e.Field == OidField.OutletName);
+                if (name != null && string.IsNullOrWhiteSpace(name.Template))
+                {
+                    name.Template = DefaultEntries().First(e => e.Field == OidField.OutletName).Template;
+                    changed = true;
                 }
             }
             Version = CurrentVersion;
@@ -217,7 +236,7 @@ namespace Salter.Models
                 case OidField.TotalVoltage: return "Gerilim (V)";
                 case OidField.TotalPower: return "Toplam güç (W)";
                 case OidField.TotalEnergy: return "Toplam enerji (kWh)";
-                case OidField.OutletName: return "Çıkış adı (boş = okunmaz)";
+                case OidField.OutletName: return "Çıkış adı";
                 case OidField.OutletCurrent: return "Çıkış akımı (A)";
                 case OidField.OutletVoltage: return "Çıkış gerilimi (V)";
                 case OidField.OutletPower: return "Çıkış gücü (W)";
