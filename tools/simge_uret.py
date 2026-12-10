@@ -1,8 +1,8 @@
 """Şalter simge çalışması v2: 4 konsept x 5 palet, 256 birimlik ızgara.
 
 Seçilen: priz + kehribar. Salter.ico: 32 px ve üstü svg("priz","kehribar"),
-24 px ve altı svg("priz","kehribar",small=True); rsvg-convert ile PNG, Pillow ile
-ICO (sizes + append_images). Uygulama içi logo Views/MainWindow.xaml'da aynı çizimin XAML hali.
+24 px ve altı svg("priz","kehribar",small=True); rsvg-convert ile PNG,
+tools/ico_yaz.py ile ICO (256 px PNG, küçükler BMP). Uygulama içi logo Views/MainWindow.xaml'da aynı çizimin XAML hali.
 
 Her simge: Windows 11 tarzı yumuşak kare zemin (rx 56), üstte ince ışık çizgisi,
 sembol renk geçişli; 16-24 px için ayrı sadeleştirilmiş çizim (detay atılır,
