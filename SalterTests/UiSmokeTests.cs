@@ -4,6 +4,7 @@ using System.Diagnostics;
 using System.IO;
 using System.Linq;
 using System.Windows;
+using System.Windows.Documents;
 using System.Windows.Media;
 using System.Windows.Media.Imaging;
 using System.Windows.Threading;
@@ -107,6 +108,8 @@ namespace SalterTests
         {
             var view = new DashboardView { DataContext = dataContext };
             var host = new System.Windows.Controls.Border { Child = view, Background = (Brush)Application.Current.FindResource("BgBrush") };
+            // Pencere dışında çizildiği için yazı rengini pencere gibi temadan al
+            TextElement.SetForeground(host, (Brush)Application.Current.FindResource("TextBrush"));
             host.Measure(new Size(w, h));
             host.Arrange(new Rect(0, 0, w, h));
             host.UpdateLayout();

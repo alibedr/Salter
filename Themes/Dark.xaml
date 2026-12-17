@@ -22,8 +22,8 @@
     <Color x:Key="BadBgColor">#24FF7A7D</Color>
     <Color x:Key="BadInkColor">#2A0607</Color>
     <!-- Kapalı çıkış kartı: zemine yakın, içeri çökmüş yüzey; içerik soluk (OffContentOpacity) -->
-    <Color x:Key="OffCardColor">#121419</Color>
-    <Color x:Key="OffCardLineColor">#22262E</Color>
+    <Color x:Key="OffCardColor">#0F1115</Color>
+    <Color x:Key="OffCardLineColor">#1D2129</Color>
     <Color x:Key="ScrimColor">#9E04060A</Color>
     <Color x:Key="HoverColor">#FFFFFF</Color>
     <Color x:Key="InputColor">#0E1014</Color>
