@@ -21,6 +21,9 @@
     <Color x:Key="BadColor">#C3262E</Color>
     <Color x:Key="BadBgColor">#FDE8E8</Color>
     <Color x:Key="BadInkColor">#FFFFFF</Color>
+    <!-- Kapalı çıkış kartı: gri, zemine yakın yüzey; içerik soluk (OffContentOpacity) -->
+    <Color x:Key="OffCardColor">#E7EAEF</Color>
+    <Color x:Key="OffCardLineColor">#D6DBE3</Color>
     <Color x:Key="ScrimColor">#590F1218</Color>
     <Color x:Key="HoverColor">#000000</Color>
     <Color x:Key="InputColor">#FFFFFF</Color>
@@ -43,6 +46,9 @@
     <SolidColorBrush x:Key="BadBrush" Color="{StaticResource BadColor}" />
     <SolidColorBrush x:Key="BadBgBrush" Color="{StaticResource BadBgColor}" />
     <SolidColorBrush x:Key="BadInkBrush" Color="{StaticResource BadInkColor}" />
+    <SolidColorBrush x:Key="OffCardBrush" Color="{StaticResource OffCardColor}" />
+    <SolidColorBrush x:Key="OffCardLineBrush" Color="{StaticResource OffCardLineColor}" />
+    <sys:Double x:Key="OffContentOpacity">0.55</sys:Double>
     <SolidColorBrush x:Key="ScrimBrush" Color="{StaticResource ScrimColor}" />
     <SolidColorBrush x:Key="HoverBrush" Color="{StaticResource HoverColor}" />
     <SolidColorBrush x:Key="InputBrush" Color="{StaticResource InputColor}" />

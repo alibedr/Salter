@@ -161,6 +161,8 @@
          kaydırırken her karede yeniden hesaplanıyordu (uzak masaüstü / yazılımla çizimde belirgin takılma). -->
     <Style x:Key="Card" TargetType="ContentControl">
         <Setter Property="Padding" Value="18" />
+        <Setter Property="Background" Value="{DynamicResource CardBrush}" />
+        <Setter Property="BorderBrush" Value="{DynamicResource LineBrush}" />
         <Setter Property="Focusable" Value="False" />
         <Setter Property="IsTabStop" Value="False" />
         <Setter Property="Template">
@@ -169,8 +171,8 @@
                     <Grid>
                         <Border Margin="-1,0,-1,-4" CornerRadius="16" Background="{DynamicResource CardShadowBrush}" />
                         <Border Margin="0,0,0,-2" CornerRadius="15" Background="{DynamicResource CardShadowBrush}" />
-                        <Border Background="{DynamicResource CardBrush}" CornerRadius="14" />
-                        <Border BorderBrush="{DynamicResource LineBrush}" BorderThickness="1" CornerRadius="14" Padding="{TemplateBinding Padding}">
+                        <Border Background="{TemplateBinding Background}" CornerRadius="14" />
+                        <Border BorderBrush="{TemplateBinding BorderBrush}" BorderThickness="1" CornerRadius="14" Padding="{TemplateBinding Padding}">
                             <ContentPresenter />
                         </Border>
                     </Grid>

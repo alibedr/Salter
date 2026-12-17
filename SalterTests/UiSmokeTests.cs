@@ -4,6 +4,7 @@ using System.Diagnostics;
 using System.IO;
 using System.Linq;
 using System.Windows;
+using System.Windows.Documents;
 using System.Windows.Media;
 using System.Windows.Media.Imaging;
 using System.Windows.Threading;
@@ -99,6 +100,34 @@ namespace SalterTests
                 encoder.Save(file);
         }
 
+        /// <summary>
+        /// Panoyu pencereden bağımsız, verilen boyutta çizer (CI ekranı 1024 × 768; pencere ondan büyük açılamıyor).
+        /// 1920 × 1080 ekranda tam boy pencerenin pano alanı ≈ 1920 × 900. Panonun içerik yüksekliğini döndürür.
+        /// </summary>
+        private static double ShotDashboard(object dataContext, string name, int w, int h)
+        {
+            var view = new DashboardView { DataContext = dataContext };
+            var host = new System.Windows.Controls.Border { Child = view, Background = (Brush)Application.Current.FindResource("BgBrush") };
+            // Pencere dışında çizildiği için yazı rengini pencere gibi temadan al
+            TextElement.SetForeground(host, (Brush)Application.Current.FindResource("TextBrush"));
+            host.Measure(new Size(w, h));
+            host.Arrange(new Rect(0, 0, w, h));
+            host.UpdateLayout();
+            Pump(250);
+            host.UpdateLayout();
+            var bitmap = new RenderTargetBitmap(w, h, 96, 96, PixelFormats.Pbgra32);
+            bitmap.Render(host);
+            var encoder = new PngBitmapEncoder();
+            encoder.Frames.Add(BitmapFrame.Create(bitmap));
+            Directory.CreateDirectory(ShotFolder);
+            using (var file = File.Create(Path.Combine(ShotFolder, name + ".png")))
+                encoder.Save(file);
+            System.Windows.Controls.ScrollViewer scroll = Descendants<System.Windows.Controls.ScrollViewer>(host).FirstOrDefault();
+            double extent = scroll == null ? 0 : scroll.ExtentHeight;
+            Console.WriteLine(string.Format("  Pano {0} × {1}: içerik yüksekliği {2:0} px", w, h, extent));
+            return extent;
+        }
+
         [Test]
         public void Arayuz_TumEkranlarSimulatorleAcilir()
         {
@@ -143,6 +172,9 @@ namespace SalterTests
                 Check.Equal("{taban}.2.11.0", vm.Outlets[8].StatusOidShort, "kartta çıkış 9 OID'i (.2.10 atlanır)");
                 Check.Equal(OidMap.DefaultBase + ".2.18.0", vm.Outlets[15].StatusOid, "çıkış 16 tam OID");
                 Shot(window, "01_pano_koyu");
+                double extent = ShotDashboard(vm, "01b_pano_1920x1080", 1920, 900);
+                Check.True(extent > 0 && extent <= 900, "16 çıkış 1920 × 1080 ekranda kaydırmadan sığar (içerik " + extent.ToString("0") + " px)");
+                ShotDashboard(vm, "01c_pano_1440x900", 1440, 760);
                 MeasureScroll(window, "koyu");
 
                 vm.Outlets[4].DetailCommand.Execute(null);
@@ -166,6 +198,7 @@ namespace SalterTests
                 vm.ConfirmYesCommand.Execute(null);
                 Pump(1500);
                 Check.Equal(OutletStatus.Off, vm.Outlets[4].Status, "onaydan sonra çıkış 5 kapandı");
+                Check.True(vm.Outlets[4].IsOff && !vm.Outlets[1].IsOff, "kapalı kart ayrı görünür (IsOff)");
                 Shot(window, "04_kapatildi_bildirim");
 
                 vm.FilterAlert = true;
@@ -177,6 +210,7 @@ namespace SalterTests
                 vm.ToggleThemeCommand.Execute(null);
                 Pump(500);
                 Shot(window, "06_pano_acik");
+                ShotDashboard(vm, "06b_pano_acik_1920x1080", 1920, 900);
                 MeasureScroll(window, "açık");
                 vm.ToggleThemeCommand.Execute(null);
 
