@@ -1,0 +1,28 @@
+<ResourceDictionary xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+                    xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml">
+    <!-- Çizgi ikonlar: 24×24 alanda, v:Icon denetimi çizgi kalınlığı 2 ile çizer (Lucide tarzı). -->
+    <PathGeometry x:Key="IcZap" Figures="M13,2 L3,14 L12,14 L11,22 L21,10 L12,10 Z" />
+    <PathGeometry x:Key="IcGlobe" Figures="M2,12 A10,10 0 1 0 22,12 A10,10 0 1 0 2,12 Z M2,12 L22,12 M12,2 C14.5,4.7 16,8.2 16,12 C16,15.8 14.5,19.3 12,22 C9.5,19.3 8,15.8 8,12 C8,8.2 9.5,4.7 12,2 Z" />
+    <PathGeometry x:Key="IcSun" Figures="M8,12 A4,4 0 1 0 16,12 A4,4 0 1 0 8,12 Z M12,2 L12,4 M12,20 L12,22 M4.93,4.93 L6.34,6.34 M17.66,17.66 L19.07,19.07 M2,12 L4,12 M20,12 L22,12 M6.34,17.66 L4.93,19.07 M19.07,4.93 L17.66,6.34" />
+    <PathGeometry x:Key="IcMoon" Figures="M12,3 A6,6 0 0 0 21,12 A9,9 0 1 1 12,3 Z" />
+    <PathGeometry x:Key="IcPower" Figures="M12,2 L12,12 M18.4,6.6 A9,9 0 1 1 5.63,6.64" />
+    <PathGeometry x:Key="IcChevronRight" Figures="M9,18 L15,12 L9,6" />
+    <PathGeometry x:Key="IcChevronDown" Figures="M6,9 L12,15 L18,9" />
+    <PathGeometry x:Key="IcClose" Figures="M18,6 L6,18 M6,6 L18,18" />
+    <PathGeometry x:Key="IcLock" Figures="M5,11 L19,11 A2,2 0 0 1 21,13 L21,20 A2,2 0 0 1 19,22 L5,22 A2,2 0 0 1 3,20 L3,13 A2,2 0 0 1 5,11 Z M7,11 L7,7 A5,5 0 0 1 17,7 L17,11" />
+    <PathGeometry x:Key="IcActivity" Figures="M22,12 L18,12 L15,21 L9,3 L6,12 L2,12" />
+    <PathGeometry x:Key="IcGauge" Figures="M12,14 L16,10 M3.34,19 A10,10 0 1 1 20.66,19" />
+    <PathGeometry x:Key="IcChart" Figures="M3,3 L3,21 L21,21 M19,9 L14,14 L10,10 L7,13" />
+    <PathGeometry x:Key="IcServer" Figures="M4,2 L20,2 A2,2 0 0 1 22,4 L22,8 A2,2 0 0 1 20,10 L4,10 A2,2 0 0 1 2,8 L2,4 A2,2 0 0 1 4,2 Z M4,14 L20,14 A2,2 0 0 1 22,16 L22,20 A2,2 0 0 1 20,22 L4,22 A2,2 0 0 1 2,20 L2,16 A2,2 0 0 1 4,14 Z M6,6 L6.01,6 M6,18 L6.01,18" />
+    <PathGeometry x:Key="IcReboot" Figures="M3,12 A9,9 0 1 0 12,3 A9.75,9.75 0 0 0 5.26,5.74 L3,8 M3,3 L3,8 L8,8" />
+    <PathGeometry x:Key="IcDownload" Figures="M21,15 L21,19 A2,2 0 0 1 19,21 L5,21 A2,2 0 0 1 3,19 L3,15 M7,10 L12,15 L17,10 M12,15 L12,3" />
+    <PathGeometry x:Key="IcCheckCircle" Figures="M22,11.08 L22,12 A10,10 0 1 1 16.07,2.86 M9,11 L12,14 L22,4" />
+    <PathGeometry x:Key="IcAlert" Figures="M10.29,3.86 L1.82,18 A2,2 0 0 0 3.53,21 L20.47,21 A2,2 0 0 0 22.18,18 L13.71,3.86 A2,2 0 0 0 10.29,3.86 Z M12,9 L12,13 M12,17 L12.01,17" />
+    <PathGeometry x:Key="IcTerminal" Figures="M4,17 L10,11 L4,5 M12,19 L20,19" />
+    <PathGeometry x:Key="IcCopy" Figures="M11,9 L20,9 A2,2 0 0 1 22,11 L22,20 A2,2 0 0 1 20,22 L11,22 A2,2 0 0 1 9,20 L9,11 A2,2 0 0 1 11,9 Z M5,15 L4,15 A2,2 0 0 1 2,13 L2,4 A2,2 0 0 1 4,2 L13,2 A2,2 0 0 1 15,4 L15,5" />
+    <PathGeometry x:Key="IcPlus" Figures="M12,5 L12,19 M5,12 L19,12" />
+    <PathGeometry x:Key="IcTrash" Figures="M3,6 L21,6 M19,6 L19,20 A2,2 0 0 1 17,22 L7,22 A2,2 0 0 1 5,20 L5,6 M8,6 L8,4 A2,2 0 0 1 10,2 L14,2 A2,2 0 0 1 16,4 L16,6" />
+    <PathGeometry x:Key="IcFolder" Figures="M4,4 L9,4 L11,6 L20,6 A2,2 0 0 1 22,8 L22,18 A2,2 0 0 1 20,20 L4,20 A2,2 0 0 1 2,18 L2,6 A2,2 0 0 1 4,4 Z" />
+    <PathGeometry x:Key="IcUndo" Figures="M9,14 L4,9 L9,4 M4,9 L14.5,9 A5.5,5.5 0 0 1 14.5,20 L11,20" />
+    <PathGeometry x:Key="IcSave" Figures="M5,3 L16,3 L21,8 L21,19 A2,2 0 0 1 19,21 L5,21 A2,2 0 0 1 3,19 L3,5 A2,2 0 0 1 5,3 Z M7,3 L7,8 L15,8 M7,21 L7,13 L17,13 L17,21" />
+</ResourceDictionary>
