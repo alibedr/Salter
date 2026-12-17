@@ -74,6 +74,9 @@ namespace Salter.ViewModels
         public StatusTone Tone { get { return OutletStatusInfo.Tone(_status); } }
         public bool IsOn { get { return _status == OutletStatus.On; } }
 
+        /// <summary>Çıkış kapalı (cihaz "kapalı" dedi): kart soluk ve farklı zeminle gösterilir.</summary>
+        public bool IsOff { get { return _status == OutletStatus.Off; } }
+
         public string StatusCodeText
         {
             get { return _statusCode.HasValue ? _statusCode.Value + " (" + StatusText + ")" : "—"; }
@@ -187,7 +190,7 @@ namespace Salter.ViewModels
                 _historyTimes = _historyTimes.Concat(new[] { DateTime.Now }).Skip(skip).ToArray();
                 _history = _history.Concat(new[] { point }).Skip(skip).ToArray();
             }
-            Raise("Status", "StatusText", "Tone", "IsOn", "StatusCodeText", "PowerText", "CurrentText", "VoltageText",
+            Raise("Status", "StatusText", "Tone", "IsOn", "IsOff", "StatusCodeText", "PowerText", "CurrentText", "VoltageText",
                 "PowerFactorText", "EnergyText", "HistoryTimes", "History", "Power", "Current", "Energy");
             RefreshCommands();
         }

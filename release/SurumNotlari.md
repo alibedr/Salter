@@ -17,4 +17,7 @@
 
 - Çıkış adları cihazdan (`.2.10.1.2.n`); adı olmayan çıkışta "Çıkış n"
 
+- Pano sıkışık düzende: 16 çıkış özetle birlikte 1920 × 1080 ekranda kaydırmadan görünür
+- Kapalı çıkış kartı farklı zemin ve soluk içerikle gösterilir (iki temada)
+
 Gerçek cihazda doğrulanacaklar: değerlerin ölçeği, yeniden başlatma komut değeri.
