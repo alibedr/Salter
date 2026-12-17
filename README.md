@@ -10,6 +10,9 @@ Windows masaüstü uygulaması.
 1. [Releases](https://github.com/alibedr/Salter/releases) sayfasından `Salter.zip`'i indirin.
 2. Açın, `Salter.exe`'yi çalıştırın. Kurulum gerekmez; Windows 10 / 11'de hazır gelen .NET Framework 4.6.1+ yeterlidir.
 
+Güncel sürümün çalışır hali depoda da durur: [`release/Salter/`](release/Salter/) (`Salter.exe`) ve sürüm notları
+[`release/SurumNotlari.md`](release/SurumNotlari.md). Eski sürümlerin derlenmiş halleri tutulmaz.
+
 ## Kullanım
 
 - **Bağlanma:** Üst çubuğa PDU'nun IP adresini yazıp **Bağlan**'a (ya da Enter'a) basın. Bağlantı durumu yanındaki

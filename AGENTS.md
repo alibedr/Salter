@@ -39,6 +39,8 @@ This file holds the project rules for any AI assistant. Details live in [`docs/`
 2. Tests added or updated in `SalterTests` (regression test for every bug) — [`docs/testing.md`](docs/testing.md).
 3. CI green on the branch (build + all tests). Report the CI summary line; never claim a result CI did not produce.
 4. Documentation updated in the same branch where affected (`README.md`, `docs/`, `release/SurumNotlari.md`).
+   Before merging a code change: refresh `release/Salter/` from the branch build (the unzipped `Salter.zip`) and
+   update `release/SurumNotlari.md`. The repository's `release/` folder always holds the current release, like Vision.
 5. Version: every merge to `main` raises it, **but ask first** — propose a number (minor for features, patch for a
    bug fix), then set exactly the number the product owner approves in `AppInfo.cs`.
 6. Branch build (`Salter.zip` from the `build-<branch>` pre-release) handed to the product owner with what to test.
