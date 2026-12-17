@@ -25,4 +25,14 @@ Yalnız `.md` / `docs/` değişikliği CI'yi tetiklemez.
 
 `AppInfo.cs` içinde `Version` ve üç `Assembly…Version` özniteliği birlikte değişir. `main`'e her birleştirmede artar;
 numarayı ürün sahibi onaylar (özellik: küçük sürüm, hata düzeltme: yama). Aynı numara yeniden kullanılmaz.
-Sürüm notları: [`../release/SurumNotlari.md`](../release/SurumNotlari.md).
+## Depodaki `release/` klasörü
+
+Vision'daki gibi `release/` klasöründe yalnız **güncel sürüm** bulunur:
+
+- `release/Salter/Salter.exe`: güncel sürümün çalışır hali (`Salter.zip`'ten çıkarılmış). Klasör kopyalanıp exe
+  çalıştırılır.
+- `release/SurumNotlari.md`: sürüm notları. Resmî sürümün açıklaması bu dosyadan gelir; dosya sürüme ek olarak da konur.
+
+Eski sürümlerin derlenmiş halleri tutulmaz. Kod değişikliği birleştirilmeden önce dalın derlemesindeki `Salter.zip`
+açılıp `release/Salter/` yenisiyle değiştirilir ve notlar güncellenir. `release/**` değişikliği tek başına CI'yi
+tetiklemez; sürüm zaten yayınlanmışsa CI yalnız notlarını günceller.

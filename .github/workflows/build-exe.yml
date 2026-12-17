@@ -100,9 +100,18 @@ jobs:
           $tag = "v$version"
           $sha = (git rev-parse HEAD).Trim()
           gh release view $tag *> $null
-          if ($LASTEXITCODE -eq 0) { Write-Output "::notice::$tag zaten yayınlanmış"; exit 0 }
+          if ($LASTEXITCODE -eq 0) {
+            # Sürüm zaten var (kod dışı birleştirme): yalnız notları depodaki dosyayla güncelle, Salter.zip'e dokunma
+            if (Test-Path release/SurumNotlari.md) {
+              gh release edit $tag --notes-file release/SurumNotlari.md
+              gh release upload $tag release/SurumNotlari.md --clobber
+            }
+            Write-Output "::notice::$tag zaten yayınlanmış; notları güncellendi"
+            exit 0
+          }
+          # Sürüm notları depodaki release/SurumNotlari.md'den; dosya ayrıca ek olarak konur
           if (Test-Path release/SurumNotlari.md) {
-            gh release create $tag Salter.zip --target $sha --title "Şalter $version" --notes-file release/SurumNotlari.md --latest
+            gh release create $tag Salter.zip release/SurumNotlari.md --target $sha --title "Şalter $version" --notes-file release/SurumNotlari.md --latest
           } else {
             gh release create $tag Salter.zip --target $sha --title "Şalter $version" --notes "Kurulum: Salter.zip'i açın, Salter.exe'yi çalıştırın." --latest
           }
